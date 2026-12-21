@@ -1,0 +1,198 @@
+schema_version: customer_data.model.v1
+model_id: smb_ops_core
+version: 1
+tenant_vertical: smb_operations
+description: Canonical non-PHI SMB Operations & Client Intake customer data model.
+entities:
+  - entity_id: customer
+    label: Customer
+    description: Core customer or organization account in the tenant workspace.
+    ownership_mode: authoritative
+    data_classification: confidential_pii
+    natural_key:
+      - external_ref
+    retention_days: 2555
+    share_policy:
+      customer_visible_fields:
+        - external_ref
+        - display_name
+        - email
+        - phone
+        - status
+        - created_date
+      external_redact_fields:
+        - email
+        - phone
+    fields:
+      - name: external_ref
+        type: string
+        nullable: false
+        pii_tag: identifier
+        description: Stable business identifier (e.g. account slug or CRM key).
+      - name: display_name
+        type: string
+        nullable: false
+        pii_tag: name
+      - name: email
+        type: string
+        nullable: true
+        pii_tag: email
+      - name: phone
+        type: string
+        nullable: true
+        pii_tag: phone
+      - name: status
+        type: enum
+        nullable: false
+        enum_values: [prospect, active, paused, churned]
+        default: prospect
+      - name: created_date
+        type: date
+        nullable: true
+      - name: notes
+        type: string
+        nullable: true
+
+  - entity_id: lead
+    label: Inbound Lead
+    description: Prospective customer inquiry from web form, phone, or CSV intake.
+    ownership_mode: hybrid_merged
+    data_classification: confidential_pii
+    natural_key:
+      - lead_key
+    retention_days: 1095
+    share_policy:
+      customer_visible_fields:
+        - lead_key
+        - contact_name
+        - source_channel
+        - stage
+        - estimated_value_usd
+        - follow_up_date
+      external_redact_fields:
+        - contact_email
+        - contact_phone
+    fields:
+      - name: lead_key
+        type: string
+        nullable: false
+        pii_tag: identifier
+      - name: customer_ref
+        type: ref
+        nullable: true
+        ref_entity: customer
+      - name: contact_name
+        type: string
+        nullable: false
+        pii_tag: name
+      - name: contact_email
+        type: string
+        nullable: true
+        pii_tag: email
+      - name: contact_phone
+        type: string
+        nullable: true
+        pii_tag: phone
+      - name: source_channel
+        type: enum
+        nullable: false
+        enum_values: [web, referral, phone, walk_in, csv_import]
+        default: web
+      - name: stage
+        type: enum
+        nullable: false
+        enum_values: [new, contacted, qualified, proposed, won, lost]
+        default: new
+      - name: estimated_value_usd
+        type: decimal
+        nullable: true
+        pii_tag: financial
+      - name: follow_up_date
+        type: date
+        nullable: true
+      - name: consent_opt_in
+        type: boolean
+        nullable: false
+        default: false
+    relationships:
+      - name: lead_customer
+        target_entity: customer
+        cardinality: N:1
+        source_field: customer_ref
+        on_delete: set_null
+
+  - entity_id: catalog_item
+    label: Catalog Item
+    description: Service, menu item, or package offered by the business.
+    ownership_mode: authoritative
+    data_classification: public
+    natural_key:
+      - sku
+    fields:
+      - name: sku
+        type: string
+        nullable: false
+        pii_tag: none
+      - name: title
+        type: string
+        nullable: false
+        pii_tag: none
+      - name: category
+        type: string
+        nullable: true
+        pii_tag: none
+      - name: unit_price_usd
+        type: decimal
+        nullable: true
+        pii_tag: financial
+      - name: is_active
+        type: boolean
+        nullable: false
+        default: true
+      - name: metadata_json
+        type: json
+        nullable: true
+
+  - entity_id: booking
+    label: Booking / Appointment
+    description: Scheduled table, service appointment, or intake slot.
+    ownership_mode: hybrid_merged
+    data_classification: confidential_pii
+    natural_key:
+      - booking_code
+    retention_days: 1095
+    fields:
+      - name: booking_code
+        type: string
+        nullable: false
+        pii_tag: identifier
+      - name: customer_ref
+        type: ref
+        nullable: false
+        ref_entity: customer
+      - name: catalog_sku
+        type: ref
+        nullable: true
+        ref_entity: catalog_item
+      - name: scheduled_at
+        type: datetime
+        nullable: false
+      - name: party_size
+        type: integer
+        nullable: true
+      - name: booking_status
+        type: enum
+        nullable: false
+        enum_values: [requested, confirmed, seated, completed, cancelled, no_show]
+        default: requested
+    relationships:
+      - name: booking_customer
+        target_entity: customer
+        cardinality: N:1
+        source_field: customer_ref
+        on_delete: restrict
+      - name: booking_item
+        target_entity: catalog_item
+        cardinality: N:1
+        source_field: catalog_sku
+        on_delete: set_null

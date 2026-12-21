@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "customer_data.mapping.v1",
+  "title": "CustomerDataMapping",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mapping_id",
+    "version",
+    "entity_id",
+    "source_format",
+    "columns"
+  ],
+  "properties": {
+    "schema_version": { "const": "customer_data.mapping.v1" },
+    "mapping_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    },
+    "source_format": {
+      "enum": ["csv", "tsv", "json", "ndjson", "xlsx", "parquet"]
+    },
+    "description": { "type": "string" },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/columnMap" }
+    }
+  },
+  "$defs": {
+    "columnMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "transform"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "transform": {
+          "enum": [
+            "identity",
+            "trim",
+            "lowercase",
+            "uppercase",
+            "parse_date",
+            "parse_datetime",
+            "parse_decimal",
+            "parse_int",
+            "parse_bool",
+            "enum_map",
+            "default_if_empty",
+            "drop"
+          ]
+        },
+        "enum_map": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "date_formats": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "null_tokens": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "default_value": {},
+        "on_error": {
+          "enum": ["quarantine", "null", "fail_batch"]
+        }
+      }
+    }
+  }
+}

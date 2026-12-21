@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mahoosuc-data"
+version = "0.1.0"
+description = "Open-source governed data modeling, deterministic 6-stage import, quarantine replay, and connector sync engine."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Mahoosuc AI", email = "hello@mahoosuc.ai" },
+]
+keywords = ["data-modeling", "etl", "sqlite", "mermaid", "schema-migration", "quarantine", "ai-agents"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Database",
+]
+dependencies = [
+  "jsonschema>=4.20.0",
+  "PyYAML>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "build>=1.2.0",
+]
+
+[project.scripts]
+mahoosuc-data = "mahoosuc_data.cli:main"
+
+[project.urls]
+Homepage = "https://mahoosuc.ai"
+Documentation = "https://github.com/mahoosuc-ai/mahoosuc-data"
+Repository = "https://github.com/mahoosuc-ai/mahoosuc-data"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mahoosuc_data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

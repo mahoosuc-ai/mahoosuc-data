@@ -1,0 +1,61 @@
+schema_version: customer_data.mapping.v1
+mapping_id: smb_leads_csv
+version: 1
+entity_id: lead
+source_format: csv
+description: Canonical CSV mapping for SMB inbound leads with explicit NULL handling.
+columns:
+  - source: Lead ID
+    target: lead_key
+    transform: trim
+    on_error: quarantine
+  - source: Name
+    target: contact_name
+    transform: trim
+    on_error: quarantine
+  - source: Email
+    target: contact_email
+    transform: lowercase
+    on_error: "null"
+  - source: Phone
+    target: contact_phone
+    transform: trim
+    on_error: "null"
+  - source: Channel
+    target: source_channel
+    transform: enum_map
+    enum_map:
+      website: web
+      web: web
+      referral: referral
+      phone: phone
+      walk-in: walk_in
+      csv: csv_import
+    on_error: quarantine
+  - source: Status
+    target: stage
+    transform: enum_map
+    enum_map:
+      new: new
+      contacted: contacted
+      qualified: qualified
+      proposed: proposed
+      closed-won: won
+      won: won
+      closed-lost: lost
+      lost: lost
+    on_error: quarantine
+  - source: Value
+    target: estimated_value_usd
+    transform: parse_decimal
+    null_tokens: ["", "TBD", "N/A", "null"]
+    on_error: "null"
+  - source: Next Follow Up
+    target: follow_up_date
+    transform: parse_date
+    date_formats: ["%Y-%m-%d", "%m/%d/%Y"]
+    on_error: quarantine
+  - source: Opt In
+    target: consent_opt_in
+    transform: parse_bool
+    on_error: quarantine

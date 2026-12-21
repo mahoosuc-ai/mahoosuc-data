@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "customer_data.sync_job.v1",
+  "title": "CustomerDataSyncJob",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "version",
+    "connector_type",
+    "direction",
+    "entity_id",
+    "mapping_id",
+    "secret_refs",
+    "conflict_policy",
+    "drift_policy"
+  ],
+  "properties": {
+    "schema_version": { "const": "customer_data.sync_job.v1" },
+    "job_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "connector_type": {
+      "enum": [
+        "file_drop",
+        "readonly_sql",
+        "rest_webhook",
+        "google_sheets",
+        "airtable",
+        "hubspot_crm",
+        "stripe_readonly",
+        "quickbooks_readonly",
+        "smb_pos"
+      ]
+    },
+    "direction": {
+      "enum": ["inbound_mirror", "outbound_push", "bidirectional"]
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    },
+    "mapping_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "secret_refs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(vault:|env:)[A-Za-z0-9_./:-]+$"
+      }
+    },
+    "conflict_policy": {
+      "enum": ["source_wins", "tenant_wins", "field_authority", "quarantine_conflict"]
+    },
+    "drift_policy": {
+      "const": "fail_closed_pause"
+    },
+    "export_allowlist": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$" }
+    },
+    "schedule": { "type": "string" },
+    "rate_limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requests_per_minute": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "max_rows_per_run": { "type": "integer", "minimum": 1 },
+    "enabled": { "type": "boolean" }
+  }
+}

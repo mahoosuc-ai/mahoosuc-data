@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: smb_leads_file_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: lead
+mapping_id: smb_leads_csv
+secret_refs:
+  inbox_token: env:CUSTOMER_DATA_DROP_TOKEN
+conflict_policy: source_wins
+drift_policy: fail_closed_pause
+schedule: "*/15 * * * *"
+max_rows_per_run: 5000
+enabled: true
