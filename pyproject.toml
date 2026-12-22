@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mahoosuc-data"
-version = "0.1.0"
+version = "0.1.1"
 description = "Open-source governed data modeling, deterministic 6-stage import, quarantine replay, and connector sync engine."
 readme = "README.md"
 license = { text = "Apache-2.0" }
