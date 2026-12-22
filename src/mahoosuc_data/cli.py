@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
                 doc = reg.current_applied_model() or schema_registry.load_model_file(
                     paths.default_model_path(home)
                 )
-                erd = compiler.render_mermaid_erd(doc)
+                erd = compiler.compile_mermaid_erd(doc)
                 if args.export:
                     out = paths.compiled_dir(home) / f"{doc['model_id']}.erd.mmd"
                     out.parent.mkdir(parents=True, exist_ok=True)
@@ -184,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.action == "stage":
                 _print_json({"ok": True, **staging.stage_file(args.source_path, home=home)})
             elif args.action == "profile":
-                _print_json({"ok": True, "profile": profiler.profile_staged_file(args.staged_path)})
+                _print_json({"ok": True, "profile": profiler.profile_staged_source(args.staged_path, home=home)})
             elif args.action == "dry-run":
                 mapping_doc = _resolve_mapping(args.mapping)
                 _print_json({"ok": True, **imp.dry_run(args.staged, mapping_doc=mapping_doc)})

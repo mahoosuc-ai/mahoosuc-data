@@ -1,0 +1,5 @@
+Lead ID,Name,Email,Phone,Channel,Status,Value,Next Follow Up,Opt In
+LD-1001,Riverbend Lodge,ops@riverbendlodge.example,207-555-0141,website,qualified,18500.00,2026-05-15,true
+LD-1002,Northwoods Outfitters,hello@northwoods.example,207-555-0192,referral,new,TBD,2026-05-20,yes
+LD-1003,Pine Ridge Clinic,intake@pineridge.example,207-555-0177,phone,proposed,42000.50,05/28/2026,true
+LD-1004,Summit Trail Inn,desk@summittrail.example,207-555-0188,carrier_pigeon,new,9500.00,2026-06-01,true
