@@ -31,3 +31,11 @@ def test_cli_model_erd_and_import_profile(tmp_path: Path, capsys) -> None:
     profile_payload = json.loads(capsys.readouterr().out)
     assert profile_payload["ok"] is True
     assert profile_payload["profile"]["row_count"] == 1
+
+
+def test_commercial_upgrade_hint_includes_utm_attribution() -> None:
+    from mahoosuc_data import extensions
+
+    assert "https://mahoosuc.ai/start" in extensions.COMMERCIAL_UPGRADE_HINT
+    assert "utm_source=mahoosuc-data" in extensions.COMMERCIAL_UPGRADE_HINT
+    assert "utm_campaign=open-core-gate" in extensions.COMMERCIAL_UPGRADE_HINT

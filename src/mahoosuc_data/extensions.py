@@ -36,7 +36,7 @@ ALL_ENTRY_POINT_GROUPS: tuple[str, ...] = (
 
 COMMERCIAL_UPGRADE_HINT = (
     "Install the commercial provider plugin or run on Managed Agent Mahoo "
-    "(https://mahoosuc.ai/start)."
+    "(https://mahoosuc.ai/start?utm_source=mahoosuc-data&utm_medium=cli&utm_campaign=open-core-gate)."
 )
 
 

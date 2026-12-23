@@ -98,7 +98,7 @@ extensions.register_connector("my_erp", MyErpConnector)
 
 ## Open-Source Core vs. Managed Agent Mahoo
 
-| Capability | `mahoosuc-data` (Apache 2.0) | Managed Agent Mahoo ([mahoosuc.ai/start](https://mahoosuc.ai/start)) |
+| Capability | `mahoosuc-data` (Apache 2.0) | Managed Agent Mahoo ([mahoosuc.ai/start](https://mahoosuc.ai/start?utm_source=github&utm_medium=readme&utm_campaign=mahoosuc-data)) |
 |---|---|---|
 | Draft 2020-12 schemas, Mermaid ERD, CLI | Included | Included |
 | Local SQLite WAL store & restore drills | Included | Included |
@@ -110,7 +110,7 @@ extensions.register_connector("my_erp", MyErpConnector)
 | Commercial SaaS connectors (HubSpot, Stripe, QuickBooks, Google Sheets, POS) | Plugin seam (`mahoosuc_data.connectors`) | Managed |
 | Governed outbound sync, conflict inbox & Customer Portal UI | — | Managed |
 
-Need hosted multi-tenant Postgres, Vault KMS, PHI/BAA compliance, or managed SaaS connectors? Visit **[mahoosuc.ai/start](https://mahoosuc.ai/start)**.
+Need hosted multi-tenant Postgres, Vault KMS, PHI/BAA compliance, or managed SaaS connectors? Visit **[mahoosuc.ai/start](https://mahoosuc.ai/start?utm_source=github&utm_medium=readme&utm_campaign=mahoosuc-data)**.
 
 ## Development & Contributing
 
