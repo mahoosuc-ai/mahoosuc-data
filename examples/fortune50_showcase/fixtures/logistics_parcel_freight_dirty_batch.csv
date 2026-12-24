@@ -1,0 +1,10 @@
+Waybill Num,Origin Hub,Consignee,WB Status,Weight KG,Charge USD,Promised Date,Broker Token
+WB-801,MEM,ACME-01,transit,42.5,$184.00,2026-12-23,
+WB-802,SDF,BETA-02,hold,TBD,PEND,2026-12-24,
+WB-803,ATL,GAMMA-03,dlv,11.2,65.00,12/22/2026,
+WB-804,ORD,DELTA-04,exc,88.0,310.50,2026-12-24,
+WB-805,DFW,EPS-05,bkd,25.0,112.00,2026-12-25,
+WB-801,MEM,ACME-01,dlv,42.5,$184.00,2026-12-23,
+,MEM,ZETA-06,bkd,5.0,28.00,2026-12-25,sk-demo-synthetic-log-09
+WB-807,MEM,ETA-07,unknown_scan,7.0,39.00,2026-12-25,
+WB-808,MEM,THETA-08,bkd,9.0,45.00,invalid-dt,

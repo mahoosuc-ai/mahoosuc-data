@@ -1,0 +1,2 @@
+Claim Num,Member Code,NPI,DOS,Billed Amt,Allowed Amt,Paid Amt,X12_Extra_Seg
+CLM-9100,MBR-201,1234567890,2026-12-20,500.00,400.00,320.00,REF*9K

@@ -1,0 +1,10 @@
+Instruction ID,Source Account,Rail,Status,Amount USD,Value Date,Idempotent,Auth Secret
+PAY-1001,ACCT-01,fednow,settled,"$12,500.00",2026-12-20,true,
+PAY-1002,ACCT-02,wire,scrn,PEND,2026-12-20,yes,
+PAY-1003,ACCT-03,ach,init,450.25,12/20/2026,1,
+PAY-1004,ACCT-04,swift,failed,88200.00,2026-12-21,true,
+PAY-1005,ACCT-05,card,reversed,95.00,2026-12-21,yes,
+PAY-1001,ACCT-01,fednow,settled,"$12,550.00",2026-12-20,true,
+,ACCT-99,ach,init,100.00,2026-12-20,true,sk-demo-synthetic-bank-04
+PAY-1007,ACCT-98,ach,iso_unknown,200.00,2026-12-20,true,
+PAY-1008,ACCT-97,wire,init,300.00,bad-date,true,

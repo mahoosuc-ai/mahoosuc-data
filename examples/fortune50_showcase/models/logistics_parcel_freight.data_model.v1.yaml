@@ -1,0 +1,307 @@
+schema_version: customer_data.model.v1
+model_id: logistics_parcel_freight_v1
+version: 1
+tenant_vertical: logistics_parcel_freight
+description: Synthetic Fortune 50 parcel & airline freight model covering hubs, fleet
+  assets, consignees, waybills, scans, customs clearances, route legs, exceptions,
+  and rating invoices.
+entities:
+- entity_id: hub_facility
+  label: Hub Facility
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - hub_code
+  fields:
+  - name: hub_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: hub_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: iata_code
+    type: string
+    nullable: true
+    pii_tag: none
+  retention_days: 2555
+- entity_id: carrier_fleet_asset
+  label: Carrier Fleet Asset
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - asset_tail_num
+  fields:
+  - name: asset_tail_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: asset_mode
+    type: enum
+    nullable: false
+    enum_values:
+    - air
+    - ground_linehaul
+    - package_car
+    - rail
+    default: air
+  - name: max_payload_kg
+    type: decimal
+    nullable: true
+    pii_tag: none
+  retention_days: 2555
+- entity_id: consignee_account
+  label: Consignee Account
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - consignee_code
+  fields:
+  - name: consignee_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: company_name
+    type: string
+    nullable: false
+    pii_tag: name
+  - name: notify_email
+    type: string
+    nullable: true
+    pii_tag: email
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - notify_email
+- entity_id: waybill_consignment
+  label: Waybill Consignment
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - waybill_num
+  fields:
+  - name: waybill_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: origin_hub
+    type: ref
+    nullable: false
+    ref_entity: hub_facility
+  - name: consignee_code
+    type: ref
+    nullable: false
+    ref_entity: consignee_account
+  - name: waybill_status
+    type: enum
+    nullable: false
+    enum_values:
+    - booked
+    - in_transit
+    - customs_hold
+    - exception
+    - delivered
+    default: booked
+  - name: weight_kg
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: freight_charge_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: promised_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: wb_hub
+    target_entity: hub_facility
+    cardinality: N:1
+    source_field: origin_hub
+    on_delete: restrict
+  - name: wb_cons
+    target_entity: consignee_account
+    cardinality: N:1
+    source_field: consignee_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: parcel_tracking_scan
+  label: Parcel Tracking Scan
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - scan_event_id
+  fields:
+  - name: scan_event_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: waybill_num
+    type: ref
+    nullable: false
+    ref_entity: waybill_consignment
+  - name: hub_code
+    type: ref
+    nullable: false
+    ref_entity: hub_facility
+  - name: scan_type
+    type: enum
+    nullable: false
+    enum_values:
+    - pickup
+    - arrival
+    - sort
+    - departure
+    - delivery
+    - exception
+    default: sort
+  - name: scanned_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: pts_wb
+    target_entity: waybill_consignment
+    cardinality: N:1
+    source_field: waybill_num
+    on_delete: restrict
+  - name: pts_hub
+    target_entity: hub_facility
+    cardinality: N:1
+    source_field: hub_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: customs_clearance_entry
+  label: Customs Clearance Entry
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - entry_num
+  fields:
+  - name: entry_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: waybill_num
+    type: ref
+    nullable: false
+    ref_entity: waybill_consignment
+  - name: hs_tariff_code
+    type: string
+    nullable: true
+    pii_tag: none
+  - name: clearance_status
+    type: enum
+    nullable: false
+    enum_values:
+    - pending
+    - cleared
+    - inspected
+    - held
+    default: pending
+  relationships:
+  - name: cce_wb
+    target_entity: waybill_consignment
+    cardinality: N:1
+    source_field: waybill_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: route_leg_manifest
+  label: Route Leg Manifest
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - manifest_id
+  fields:
+  - name: manifest_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: waybill_num
+    type: ref
+    nullable: false
+    ref_entity: waybill_consignment
+  - name: asset_tail_num
+    type: ref
+    nullable: false
+    ref_entity: carrier_fleet_asset
+  - name: depart_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: rlm_wb
+    target_entity: waybill_consignment
+    cardinality: N:1
+    source_field: waybill_num
+    on_delete: restrict
+  - name: rlm_asset
+    target_entity: carrier_fleet_asset
+    cardinality: N:1
+    source_field: asset_tail_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: exception_delay_event
+  label: Exception Delay Event
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - exception_id
+  fields:
+  - name: exception_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: waybill_num
+    type: ref
+    nullable: false
+    ref_entity: waybill_consignment
+  - name: reason_code
+    type: enum
+    nullable: false
+    enum_values:
+    - weather
+    - customs
+    - mechanical
+    - address_issue
+    - capacity
+    default: weather
+  - name: raised_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: ede_wb
+    target_entity: waybill_consignment
+    cardinality: N:1
+    source_field: waybill_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: freight_rating_invoice
+  label: Freight Rating Invoice
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - rating_inv_num
+  fields:
+  - name: rating_inv_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: waybill_num
+    type: ref
+    nullable: false
+    ref_entity: waybill_consignment
+  - name: total_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: fri_wb
+    target_entity: waybill_consignment
+    cardinality: N:1
+    source_field: waybill_num
+    on_delete: restrict
+  retention_days: 2555

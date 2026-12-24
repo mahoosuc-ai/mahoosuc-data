@@ -1,0 +1,314 @@
+schema_version: customer_data.model.v1
+model_id: pharma_coldchain_v1
+version: 1
+tenant_vertical: pharma_coldchain_distribution
+description: Synthetic Fortune 50 pharmaceutical distribution & cold-chain model covering
+  NDC catalogs, lots, IoT thermal telemetry, DSCSA serialization, and recall quarantines.
+entities:
+- entity_id: manufacturer_site
+  label: Manufacturer Site
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - site_code
+  fields:
+  - name: site_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: site_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: fda_fei_num
+    type: string
+    nullable: true
+    pii_tag: identifier
+  - name: country_code
+    type: string
+    nullable: false
+    pii_tag: none
+  retention_days: 2555
+- entity_id: drug_ndc_catalog
+  label: Drug NDC Catalog
+  ownership_mode: authoritative
+  data_classification: public
+  natural_key:
+  - ndc_code
+  fields:
+  - name: ndc_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: product_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: storage_band
+    type: enum
+    nullable: false
+    enum_values:
+    - ambient
+    - refrigerated_2_8c
+    - frozen_m20c
+    - ultra_cold_m80c
+    default: refrigerated_2_8c
+  - name: requires_dscsa
+    type: boolean
+    nullable: false
+    default: true
+  retention_days: 2555
+- entity_id: lot_batch
+  label: Lot Batch
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - lot_num
+  - ndc_code
+  fields:
+  - name: lot_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: ndc_code
+    type: ref
+    nullable: false
+    ref_entity: drug_ndc_catalog
+  - name: site_code
+    type: ref
+    nullable: false
+    ref_entity: manufacturer_site
+  - name: expiry_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: lot_status
+    type: enum
+    nullable: false
+    enum_values:
+    - released
+    - in_transit
+    - quarantined
+    - recalled
+    - destroyed
+    default: released
+  - name: quantity_units
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: min_temp_c
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: max_temp_c
+    type: decimal
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: lb_ndc
+    target_entity: drug_ndc_catalog
+    cardinality: N:1
+    source_field: ndc_code
+    on_delete: restrict
+  - name: lb_site
+    target_entity: manufacturer_site
+    cardinality: N:1
+    source_field: site_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: coldchain_sensor_reading
+  label: Cold-Chain Sensor Reading
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - reading_code
+  fields:
+  - name: reading_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: lot_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: temp_celsius
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: excursion_flag
+    type: boolean
+    nullable: false
+    default: false
+  - name: recorded_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  retention_days: 2555
+- entity_id: distribution_center
+  label: Distribution Center
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - dc_code
+  fields:
+  - name: dc_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: dc_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: region_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: dea_registered
+    type: boolean
+    nullable: false
+    default: true
+  retention_days: 2555
+- entity_id: pharmacy_account
+  label: Pharmacy Account
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - pharmacy_code
+  fields:
+  - name: pharmacy_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: legal_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: license_num
+    type: string
+    nullable: true
+    pii_tag: identifier
+  - name: contact_email
+    type: string
+    nullable: true
+    pii_tag: email
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - contact_email
+    - license_num
+- entity_id: replenishment_order
+  label: Replenishment Order
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - po_num
+  fields:
+  - name: po_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: dc_code
+    type: ref
+    nullable: false
+    ref_entity: distribution_center
+  - name: pharmacy_code
+    type: ref
+    nullable: false
+    ref_entity: pharmacy_account
+  - name: po_status
+    type: enum
+    nullable: false
+    enum_values:
+    - draft
+    - submitted
+    - picked
+    - shipped
+    - delivered
+    - held
+    default: draft
+  - name: requested_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: ro_dc
+    target_entity: distribution_center
+    cardinality: N:1
+    source_field: dc_code
+    on_delete: restrict
+  - name: ro_pharm
+    target_entity: pharmacy_account
+    cardinality: N:1
+    source_field: pharmacy_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: dscsa_serial_event
+  label: DSCSA Serial Event
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - serial_event_id
+  fields:
+  - name: serial_event_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: ndc_code
+    type: ref
+    nullable: false
+    ref_entity: drug_ndc_catalog
+  - name: epcis_action
+    type: enum
+    nullable: false
+    enum_values:
+    - commission
+    - pack
+    - ship
+    - receive
+    - decommission
+    default: ship
+  - name: event_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: dse_ndc
+    target_entity: drug_ndc_catalog
+    cardinality: N:1
+    source_field: ndc_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: recall_quarantine_notice
+  label: Recall Quarantine Notice
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - recall_code
+  fields:
+  - name: recall_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: ndc_code
+    type: ref
+    nullable: false
+    ref_entity: drug_ndc_catalog
+  - name: severity_class
+    type: enum
+    nullable: false
+    enum_values:
+    - class_i
+    - class_ii
+    - class_iii
+    default: class_ii
+  - name: issued_on
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: rqn_ndc
+    target_entity: drug_ndc_catalog
+    cardinality: N:1
+    source_field: ndc_code
+    on_delete: restrict
+  retention_days: 2555

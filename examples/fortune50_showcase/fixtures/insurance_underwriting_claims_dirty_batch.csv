@@ -1,0 +1,10 @@
+FNOL Num,Policy Num,Peril,Claim Stage,Loss Date,Initial Reserve,Carrier Secret
+FNOL-501,POL-100,col,asgn,2026-12-15,"$8,500.00",
+FNOL-502,POL-101,cat,rep,2026-12-16,TBD,
+FNOL-503,POL-102,hail,tri,12/16/2026,14200.00,
+FNOL-504,POL-103,water,inv,2026-12-17,22500.00,
+FNOL-505,POL-104,liab,closed,2026-12-17,0.00,
+FNOL-501,POL-100,col,inv,2026-12-15,"$9,100.00",
+,POL-999,fire,rep,2026-12-18,50000.00,sk-demo-synthetic-ins-05
+FNOL-507,POL-998,meteor,rep,2026-12-18,1200.00,
+FNOL-508,POL-997,col,rep,99/99/2026,3400.00,

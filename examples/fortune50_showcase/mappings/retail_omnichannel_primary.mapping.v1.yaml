@@ -1,0 +1,75 @@
+schema_version: customer_data.mapping.v1
+mapping_id: retail_omnichannel_primary
+version: 1
+entity_id: inventory_ledger
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Retail & Omnichannel Commerce
+  (retail_omnichannel).
+columns:
+- source: Store Code
+  target: store_code
+  transform: uppercase
+  on_error: quarantine
+- source: SKU
+  target: sku_code
+  transform: uppercase
+  on_error: quarantine
+- source: On Hand
+  target: on_hand_qty
+  transform: parse_int
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Reserved
+  target: reserved_qty
+  transform: parse_int
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Reorder Pt
+  target: reorder_point_qty
+  transform: parse_int
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Status
+  target: availability_status
+  transform: enum_map
+  enum_map:
+    in-stock: in_stock
+    in_stock: in_stock
+    low: low_stock
+    low_stock: low_stock
+    backorder: backordered
+    backordered: backordered
+    disc: discontinued
+  on_error: quarantine
+- source: As Of
+  target: as_of_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine
+- source: Unit Cost
+  target: unit_cost_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'

@@ -1,0 +1,49 @@
+schema_version: customer_data.mapping.v1
+mapping_id: automotive_industrial_mfg_primary
+version: 1
+entity_id: assembly_unit_vin
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Automotive, Aerospace & Industrial
+  Mfg (automotive_industrial_mfg).
+columns:
+- source: VIN
+  target: unit_vin
+  transform: uppercase
+  on_error: quarantine
+- source: Plant
+  target: plant_code
+  transform: uppercase
+  on_error: quarantine
+- source: Work Order
+  target: prod_wo_num
+  transform: uppercase
+  on_error: quarantine
+- source: QA Status
+  target: qa_status
+  transform: enum_map
+  enum_map:
+    build: in_build
+    pass: passed
+    passed: passed
+    hold: qa_hold
+    qa_hold: qa_hold
+    rework: rework
+    ship: shipped
+  on_error: quarantine
+- source: Build Date
+  target: build_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine
+- source: Build Cost
+  target: build_cost_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'

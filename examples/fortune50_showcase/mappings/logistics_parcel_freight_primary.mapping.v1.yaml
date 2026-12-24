@@ -1,0 +1,58 @@
+schema_version: customer_data.mapping.v1
+mapping_id: logistics_parcel_freight_primary
+version: 1
+entity_id: waybill_consignment
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Logistics, Parcel & Air Freight
+  (logistics_parcel_freight).
+columns:
+- source: Waybill Num
+  target: waybill_num
+  transform: uppercase
+  on_error: quarantine
+- source: Origin Hub
+  target: origin_hub
+  transform: uppercase
+  on_error: quarantine
+- source: Consignee
+  target: consignee_code
+  transform: uppercase
+  on_error: quarantine
+- source: WB Status
+  target: waybill_status
+  transform: enum_map
+  enum_map:
+    bkd: booked
+    transit: in_transit
+    in_transit: in_transit
+    hold: customs_hold
+    exc: exception
+    dlv: delivered
+  on_error: quarantine
+- source: Weight KG
+  target: weight_kg
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Charge USD
+  target: freight_charge_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Promised Date
+  target: promised_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine

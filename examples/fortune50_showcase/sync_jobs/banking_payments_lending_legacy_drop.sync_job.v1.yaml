@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: banking_payments_lending_legacy_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: payment_instruction
+mapping_id: banking_payments_lending_primary
+secret_refs:
+  drop_token: env:SHOWCASE_BANKING_PAYMENTS_LENDING_DROP_TOKEN
+conflict_policy: quarantine_conflict
+drift_policy: fail_closed_pause
+schedule: 0 */6 * * *
+max_rows_per_run: 10000
+enabled: true

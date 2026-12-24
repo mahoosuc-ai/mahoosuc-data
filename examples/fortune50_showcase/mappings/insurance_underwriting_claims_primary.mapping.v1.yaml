@@ -1,0 +1,58 @@
+schema_version: customer_data.mapping.v1
+mapping_id: insurance_underwriting_claims_primary
+version: 1
+entity_id: fnol_incident
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Insurance Underwriting & Claims
+  (insurance_underwriting_claims).
+columns:
+- source: FNOL Num
+  target: fnol_num
+  transform: uppercase
+  on_error: quarantine
+- source: Policy Num
+  target: policy_num
+  transform: uppercase
+  on_error: quarantine
+- source: Peril
+  target: peril_type
+  transform: enum_map
+  enum_map:
+    col: collision
+    collision: collision
+    hail: wind_hail
+    wind_hail: wind_hail
+    water: water
+    fire: fire
+    liab: liability
+    cat: catastrophe
+  on_error: quarantine
+- source: Claim Stage
+  target: fnol_status
+  transform: enum_map
+  enum_map:
+    rep: reported
+    reported: reported
+    tri: triaged
+    asgn: assigned
+    inv: investigating
+    settled: settled
+    closed: closed
+  on_error: quarantine
+- source: Loss Date
+  target: loss_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine
+- source: Initial Reserve
+  target: initial_reserve_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'

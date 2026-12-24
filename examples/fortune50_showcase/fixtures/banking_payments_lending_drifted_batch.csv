@@ -1,0 +1,2 @@
+Instruction ID,Source Account,Rail,Amount USD,Value Date,Idempotent,SWIFT_MT103_Ext
+PAY-2001,ACCT-01,wire,5000.00,2026-12-22,true,UETR-123

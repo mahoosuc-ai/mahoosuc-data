@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: insurance_underwriting_claims_legacy_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: fnol_incident
+mapping_id: insurance_underwriting_claims_primary
+secret_refs:
+  drop_token: env:SHOWCASE_INSURANCE_UNDERWRITING_CLAIMS_DROP_TOKEN
+conflict_policy: quarantine_conflict
+drift_policy: fail_closed_pause
+schedule: 0 */24 * * *
+max_rows_per_run: 10000
+enabled: true

@@ -1,0 +1,66 @@
+schema_version: customer_data.mapping.v1
+mapping_id: energy_utilities_commodities_primary
+version: 1
+entity_id: commodity_trade_ticket
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Energy, Utilities & Commodities
+  (energy_utilities_commodities).
+columns:
+- source: Ticket Num
+  target: ticket_num
+  transform: uppercase
+  on_error: quarantine
+- source: Terminal
+  target: terminal_code
+  transform: uppercase
+  on_error: quarantine
+- source: Grade
+  target: product_grade
+  transform: enum_map
+  enum_map:
+    wti: wti_crude
+    wti_crude: wti_crude
+    brent: brent_crude
+    rbob: rbob_gasoline
+    ulsd: ulsd_diesel
+    jet: jet_fuel
+    ng: nat_gas
+  on_error: quarantine
+- source: Volume BBL
+  target: volume_bbl
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Price USD
+  target: price_per_bbl_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Ticket Status
+  target: ticket_status
+  transform: enum_map
+  enum_map:
+    drft: draft
+    conf: confirmed
+    confirmed: confirmed
+    nom: nominated
+    dlv: delivered
+    stl: settled
+  on_error: quarantine
+- source: Trade Date
+  target: trade_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine

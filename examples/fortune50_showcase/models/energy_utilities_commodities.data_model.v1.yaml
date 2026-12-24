@@ -1,0 +1,298 @@
+schema_version: customer_data.model.v1
+model_id: energy_commodities_v1
+version: 1
+tenant_vertical: energy_utilities_commodities
+description: Synthetic Fortune 50 energy & commodities model covering refineries,
+  pipelines, feedstock lots, tank telemetry, trades, custody nominations, emissions,
+  maintenance, and settlements.
+entities:
+- entity_id: refinery_terminal
+  label: Refinery Terminal
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - terminal_code
+  fields:
+  - name: terminal_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: region_code
+    type: string
+    nullable: false
+    pii_tag: none
+  retention_days: 2555
+- entity_id: pipeline_segment
+  label: Pipeline Segment
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - segment_code
+  fields:
+  - name: segment_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: origin_terminal
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: capacity_bpd
+    type: integer
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: ps_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: origin_terminal
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: crude_feedstock_lot
+  label: Crude Feedstock Lot
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - lot_code
+  fields:
+  - name: lot_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_code
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: api_gravity
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: sulfur_pct
+    type: decimal
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: cfl_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: terminal_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: tank_gauge_telemetry
+  label: Tank Gauge Telemetry
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - gauge_event_id
+  fields:
+  - name: gauge_event_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_code
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: level_bbl
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: captured_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: tgt_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: terminal_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: commodity_trade_ticket
+  label: Commodity Trade Ticket
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - ticket_num
+  fields:
+  - name: ticket_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_code
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: product_grade
+    type: enum
+    nullable: false
+    enum_values:
+    - wti_crude
+    - brent_crude
+    - rbob_gasoline
+    - ulsd_diesel
+    - jet_fuel
+    - nat_gas
+    default: wti_crude
+  - name: volume_bbl
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: price_per_bbl_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: ticket_status
+    type: enum
+    nullable: false
+    enum_values:
+    - draft
+    - confirmed
+    - nominated
+    - delivered
+    - settled
+    default: draft
+  - name: trade_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: ctt_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: terminal_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: cargo_nomination
+  label: Cargo Nomination
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - nomination_id
+  fields:
+  - name: nomination_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: ticket_num
+    type: ref
+    nullable: false
+    ref_entity: commodity_trade_ticket
+  - name: segment_code
+    type: ref
+    nullable: false
+    ref_entity: pipeline_segment
+  - name: scheduled_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: cn_ticket
+    target_entity: commodity_trade_ticket
+    cardinality: N:1
+    source_field: ticket_num
+    on_delete: restrict
+  - name: cn_seg
+    target_entity: pipeline_segment
+    cardinality: N:1
+    source_field: segment_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: emissions_compliance_log
+  label: Emissions Compliance Log
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - emission_log_id
+  fields:
+  - name: emission_log_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_code
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: co2e_tonnes
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: reporting_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: ecl_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: terminal_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: maintenance_work_order
+  label: Maintenance Work Order
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - work_order_num
+  fields:
+  - name: work_order_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: terminal_code
+    type: ref
+    nullable: false
+    ref_entity: refinery_terminal
+  - name: priority
+    type: enum
+    nullable: false
+    enum_values:
+    - routine
+    - urgent
+    - shutdown
+    default: routine
+  - name: wo_status
+    type: enum
+    nullable: false
+    enum_values:
+    - open
+    - in_progress
+    - completed
+    default: open
+  relationships:
+  - name: mwo_term
+    target_entity: refinery_terminal
+    cardinality: N:1
+    source_field: terminal_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: settlement_invoice
+  label: Settlement Invoice
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - settlement_id
+  fields:
+  - name: settlement_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: ticket_num
+    type: ref
+    nullable: false
+    ref_entity: commodity_trade_ticket
+  - name: settled_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: sinv_ticket
+    target_entity: commodity_trade_ticket
+    cardinality: N:1
+    source_field: ticket_num
+    on_delete: restrict
+  retention_days: 2555

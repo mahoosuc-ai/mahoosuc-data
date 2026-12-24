@@ -1,0 +1,375 @@
+schema_version: customer_data.model.v1
+model_id: banking_payments_lending_v1
+version: 1
+tenant_vertical: banking_payments_lending
+description: Synthetic Fortune 50 banking/payments core covering KYC entities, deposit
+  accounts, payment instructions, double-entry ledger postings, cards, disputes, credit,
+  and sanctions.
+entities:
+- entity_id: legal_entity_kyc
+  label: Legal Entity KYC
+  ownership_mode: authoritative
+  data_classification: confidential_pii
+  natural_key:
+  - kyc_entity_code
+  fields:
+  - name: kyc_entity_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: legal_name
+    type: string
+    nullable: false
+    pii_tag: name
+  - name: tax_id_masked
+    type: string
+    nullable: true
+    pii_tag: identifier
+  - name: risk_tier
+    type: enum
+    nullable: false
+    enum_values:
+    - low
+    - medium
+    - high
+    - prohibited
+    default: low
+  - name: kyc_verified
+    type: boolean
+    nullable: false
+    default: false
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - legal_name
+    - tax_id_masked
+- entity_id: deposit_account
+  label: Deposit Account
+  ownership_mode: authoritative
+  data_classification: confidential_pii
+  natural_key:
+  - account_num_token
+  fields:
+  - name: account_num_token
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: kyc_entity_code
+    type: ref
+    nullable: false
+    ref_entity: legal_entity_kyc
+  - name: currency_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: account_status
+    type: enum
+    nullable: false
+    enum_values:
+    - open
+    - frozen
+    - closed
+    default: open
+  - name: balance_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: da_kyc
+    target_entity: legal_entity_kyc
+    cardinality: N:1
+    source_field: kyc_entity_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: payment_instruction
+  label: Payment Instruction
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - instruction_id
+  fields:
+  - name: instruction_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: source_account
+    type: ref
+    nullable: false
+    ref_entity: deposit_account
+  - name: rail_type
+    type: enum
+    nullable: false
+    enum_values:
+    - ach
+    - wire
+    - fednow
+    - swift
+    - card
+    default: ach
+  - name: payment_status
+    type: enum
+    nullable: false
+    enum_values:
+    - initiated
+    - pending_screening
+    - settled
+    - failed
+    - reversed
+    default: initiated
+  - name: amount_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: value_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: idempotent_flag
+    type: boolean
+    nullable: false
+    default: true
+  relationships:
+  - name: pi_account
+    target_entity: deposit_account
+    cardinality: N:1
+    source_field: source_account
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: ledger_posting
+  label: Ledger Posting
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - posting_ref
+  fields:
+  - name: posting_ref
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: instruction_id
+    type: ref
+    nullable: false
+    ref_entity: payment_instruction
+  - name: entry_side
+    type: enum
+    nullable: false
+    enum_values:
+    - debit
+    - credit
+    default: debit
+  - name: posted_amount_usd
+    type: decimal
+    nullable: false
+    pii_tag: financial
+  - name: posted_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: lp_instr
+    target_entity: payment_instruction
+    cardinality: N:1
+    source_field: instruction_id
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: card_authorization
+  label: Card Authorization
+  ownership_mode: projected_mirror
+  data_classification: confidential_pii
+  natural_key:
+  - auth_code
+  fields:
+  - name: auth_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: account_num_token
+    type: ref
+    nullable: false
+    ref_entity: deposit_account
+  - name: merchant_mcc
+    type: string
+    nullable: true
+    pii_tag: none
+  - name: authorized_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: decision
+    type: enum
+    nullable: false
+    enum_values:
+    - approved
+    - declined
+    - step_up
+    default: approved
+  relationships:
+  - name: ca_account
+    target_entity: deposit_account
+    cardinality: N:1
+    source_field: account_num_token
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: chargeback_dispute
+  label: Chargeback Dispute
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - dispute_case_id
+  fields:
+  - name: dispute_case_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: auth_code
+    type: ref
+    nullable: false
+    ref_entity: card_authorization
+  - name: reason_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: dispute_status
+    type: enum
+    nullable: false
+    enum_values:
+    - opened
+    - evidence_submitted
+    - won
+    - lost
+    default: opened
+  - name: disputed_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: cd_auth
+    target_entity: card_authorization
+    cardinality: N:1
+    source_field: auth_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: credit_facility
+  label: Credit Facility
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - facility_code
+  fields:
+  - name: facility_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: kyc_entity_code
+    type: ref
+    nullable: false
+    ref_entity: legal_entity_kyc
+  - name: limit_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: facility_status
+    type: enum
+    nullable: false
+    enum_values:
+    - active
+    - suspended
+    - matured
+    default: active
+  relationships:
+  - name: cf_kyc
+    target_entity: legal_entity_kyc
+    cardinality: N:1
+    source_field: kyc_entity_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: loan_repayment_schedule
+  label: Loan Repayment Schedule
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - facility_code
+  - installment_num
+  fields:
+  - name: facility_code
+    type: ref
+    nullable: false
+    ref_entity: credit_facility
+  - name: installment_num
+    type: integer
+    nullable: false
+    pii_tag: none
+  - name: due_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: due_amount_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: paid_flag
+    type: boolean
+    nullable: false
+    default: false
+  relationships:
+  - name: lrs_fac
+    target_entity: credit_facility
+    cardinality: N:1
+    source_field: facility_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: sanctions_screening_hit
+  label: Sanctions Screening Hit
+  ownership_mode: projected_mirror
+  data_classification: confidential_pii
+  natural_key:
+  - screening_hit_id
+  fields:
+  - name: screening_hit_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: instruction_id
+    type: ref
+    nullable: false
+    ref_entity: payment_instruction
+  - name: list_source
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: disposition
+    type: enum
+    nullable: false
+    enum_values:
+    - pending
+    - false_positive
+    - confirmed_block
+    default: pending
+  relationships:
+  - name: ssh_instr
+    target_entity: payment_instruction
+    cardinality: N:1
+    source_field: instruction_id
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: treasury_position
+  label: Treasury Position
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - position_date
+  - currency_code
+  fields:
+  - name: position_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: currency_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: net_liquidity_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  retention_days: 2555

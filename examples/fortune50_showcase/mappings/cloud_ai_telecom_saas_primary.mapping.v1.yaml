@@ -1,0 +1,64 @@
+schema_version: customer_data.mapping.v1
+mapping_id: cloud_ai_telecom_saas_primary
+version: 1
+entity_id: metered_usage_event
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Cloud, AI, Telecom & SaaS (cloud_ai_telecom_saas).
+columns:
+- source: Meter Event ID
+  target: meter_event_id
+  transform: uppercase
+  on_error: quarantine
+- source: Tenant Code
+  target: tenant_code
+  transform: lowercase
+  on_error: quarantine
+- source: Metric
+  target: metric_code
+  transform: enum_map
+  enum_map:
+    tokens: ai_tokens
+    ai_tokens: ai_tokens
+    api: api_calls
+    api_calls: api_calls
+    storage: storage_gb
+    bw: bandwidth_gb
+    voice: voice_min
+  on_error: quarantine
+- source: Qty
+  target: quantity_units
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Unit COGS
+  target: unit_cogs_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Usage Status
+  target: usage_status
+  transform: enum_map
+  enum_map:
+    pend: pending_rating
+    pending_rating: pending_rating
+    rated: rated
+    inv: invoiced
+    disputed: disputed
+  on_error: quarantine
+- source: Occurred On
+  target: occurred_on
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine

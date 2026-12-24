@@ -1,0 +1,447 @@
+schema_version: customer_data.model.v1
+model_id: retail_omnichannel_v1
+version: 1
+tenant_vertical: retail_omnichannel
+description: Synthetic Fortune 50 retail omnichannel model covering stores, vendors,
+  SKU catalog, inventory ledger, sales orders, fulfillment, RMAs, and markdowns.
+entities:
+- entity_id: store_location
+  label: Store Location
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - store_code
+  fields:
+  - name: store_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: store_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: region_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: format_type
+    type: enum
+    nullable: false
+    enum_values:
+    - supercenter
+    - warehouse
+    - neighborhood
+    - fulfillment_hub
+    - digital
+    default: supercenter
+  - name: is_bopis_enabled
+    type: boolean
+    nullable: false
+    default: true
+  - name: timezone_name
+    type: string
+    nullable: true
+    pii_tag: none
+  retention_days: 2555
+- entity_id: supplier_vendor
+  label: Supplier Vendor
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - vendor_code
+  fields:
+  - name: vendor_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: legal_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: contact_email
+    type: string
+    nullable: true
+    pii_tag: email
+  - name: lead_time_days
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: vendor_status
+    type: enum
+    nullable: false
+    enum_values:
+    - active
+    - probation
+    - suspended
+    default: active
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - contact_email
+- entity_id: product_sku
+  label: Product SKU
+  ownership_mode: authoritative
+  data_classification: public
+  natural_key:
+  - sku_code
+  fields:
+  - name: sku_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: upc_gtin
+    type: string
+    nullable: true
+    pii_tag: none
+  - name: title
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: vendor_code
+    type: ref
+    nullable: true
+    ref_entity: supplier_vendor
+  - name: unit_price_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: active_flag
+    type: boolean
+    nullable: false
+    default: true
+  relationships:
+  - name: sku_vendor
+    target_entity: supplier_vendor
+    cardinality: N:1
+    source_field: vendor_code
+    on_delete: set_null
+  retention_days: 2555
+- entity_id: inventory_ledger
+  label: Inventory Ledger
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - store_code
+  - sku_code
+  fields:
+  - name: store_code
+    type: ref
+    nullable: false
+    ref_entity: store_location
+  - name: sku_code
+    type: ref
+    nullable: false
+    ref_entity: product_sku
+  - name: on_hand_qty
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: reserved_qty
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: reorder_point_qty
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: availability_status
+    type: enum
+    nullable: false
+    enum_values:
+    - in_stock
+    - low_stock
+    - backordered
+    - discontinued
+    default: in_stock
+  - name: as_of_date
+    type: date
+    nullable: true
+    pii_tag: none
+  - name: unit_cost_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: inv_store
+    target_entity: store_location
+    cardinality: N:1
+    source_field: store_code
+    on_delete: restrict
+  - name: inv_sku
+    target_entity: product_sku
+    cardinality: N:1
+    source_field: sku_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: customer_account
+  label: Customer Account
+  ownership_mode: authoritative
+  data_classification: confidential_pii
+  natural_key:
+  - account_code
+  fields:
+  - name: account_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: full_name
+    type: string
+    nullable: false
+    pii_tag: name
+  - name: email
+    type: string
+    nullable: true
+    pii_tag: email
+  - name: loyalty_tier
+    type: enum
+    nullable: false
+    enum_values:
+    - standard
+    - plus
+    - pro
+    - executive
+    default: standard
+  - name: marketing_opt_in
+    type: boolean
+    nullable: false
+    default: false
+  retention_days: 2555
+  share_policy:
+    customer_visible_fields:
+    - account_code
+    - loyalty_tier
+    - marketing_opt_in
+    external_redact_fields:
+    - full_name
+    - email
+- entity_id: sales_order
+  label: Sales Order
+  ownership_mode: authoritative
+  data_classification: confidential_pii
+  natural_key:
+  - sales_order_num
+  fields:
+  - name: sales_order_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: account_code
+    type: ref
+    nullable: false
+    ref_entity: customer_account
+  - name: store_code
+    type: ref
+    nullable: false
+    ref_entity: store_location
+  - name: channel
+    type: enum
+    nullable: false
+    enum_values:
+    - store_pos
+    - web
+    - mobile_app
+    - bopis
+    - marketplace
+    default: web
+  - name: order_status
+    type: enum
+    nullable: false
+    enum_values:
+    - pending
+    - confirmed
+    - picking
+    - shipped
+    - delivered
+    - cancelled
+    default: pending
+  - name: total_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: ordered_on
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: so_customer
+    target_entity: customer_account
+    cardinality: N:1
+    source_field: account_code
+    on_delete: restrict
+  - name: so_store
+    target_entity: store_location
+    cardinality: N:1
+    source_field: store_code
+    on_delete: restrict
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - account_code
+- entity_id: order_line_item
+  label: Order Line Item
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - sales_order_num
+  - line_num
+  fields:
+  - name: sales_order_num
+    type: ref
+    nullable: false
+    ref_entity: sales_order
+  - name: line_num
+    type: integer
+    nullable: false
+    pii_tag: none
+  - name: sku_code
+    type: ref
+    nullable: false
+    ref_entity: product_sku
+  - name: qty
+    type: integer
+    nullable: false
+    pii_tag: none
+  - name: unit_price_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: oli_order
+    target_entity: sales_order
+    cardinality: N:1
+    source_field: sales_order_num
+    on_delete: restrict
+  - name: oli_sku
+    target_entity: product_sku
+    cardinality: N:1
+    source_field: sku_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: fulfillment_shipment
+  label: Fulfillment Shipment
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - shipment_code
+  fields:
+  - name: shipment_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: sales_order_num
+    type: ref
+    nullable: false
+    ref_entity: sales_order
+  - name: carrier_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: tracking_num
+    type: string
+    nullable: true
+    pii_tag: identifier
+  - name: shipment_status
+    type: enum
+    nullable: false
+    enum_values:
+    - label_created
+    - in_transit
+    - out_for_delivery
+    - delivered
+    - exception
+    default: label_created
+  - name: shipped_at
+    type: datetime
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: ship_order
+    target_entity: sales_order
+    cardinality: N:1
+    source_field: sales_order_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: return_rma
+  label: Return RMA
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - rma_code
+  fields:
+  - name: rma_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: sales_order_num
+    type: ref
+    nullable: false
+    ref_entity: sales_order
+  - name: reason_code
+    type: enum
+    nullable: false
+    enum_values:
+    - damaged
+    - wrong_item
+    - changed_mind
+    - warranty
+    default: changed_mind
+  - name: refund_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: rma_status
+    type: enum
+    nullable: false
+    enum_values:
+    - requested
+    - approved
+    - received
+    - refunded
+    - denied
+    default: requested
+  relationships:
+  - name: rma_order
+    target_entity: sales_order
+    cardinality: N:1
+    source_field: sales_order_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: promo_markdown_event
+  label: Promo Markdown Event
+  ownership_mode: authoritative
+  data_classification: public
+  natural_key:
+  - markdown_code
+  fields:
+  - name: markdown_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: sku_code
+    type: ref
+    nullable: false
+    ref_entity: product_sku
+  - name: store_code
+    type: ref
+    nullable: false
+    ref_entity: store_location
+  - name: discount_pct
+    type: decimal
+    nullable: false
+    pii_tag: financial
+  - name: effective_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: md_sku
+    target_entity: product_sku
+    cardinality: N:1
+    source_field: sku_code
+    on_delete: restrict
+  - name: md_store
+    target_entity: store_location
+    cardinality: N:1
+    source_field: store_code
+    on_delete: restrict
+  retention_days: 2555

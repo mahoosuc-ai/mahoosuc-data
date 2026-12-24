@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: energy_utilities_commodities_legacy_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: commodity_trade_ticket
+mapping_id: energy_utilities_commodities_primary
+secret_refs:
+  drop_token: env:SHOWCASE_ENERGY_UTILITIES_COMMODITIES_DROP_TOKEN
+conflict_policy: field_authority
+drift_policy: fail_closed_pause
+schedule: 0 */8 * * *
+max_rows_per_run: 10000
+enabled: true

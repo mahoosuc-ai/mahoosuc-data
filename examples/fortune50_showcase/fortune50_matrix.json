@@ -1,0 +1,1219 @@
+{
+  "schema_version": "fortune50_showcase.v1",
+  "synthetic_archetype": true,
+  "disclaimer": "All 50 businesses and 10 sector models are synthetic public-domain industry archetypes. They contain zero proprietary schemas, zero real PII/PHI, and zero customer endorsement claims. All benchmark metrics are deterministic_synthetic_benchmark outputs measured inside isolated temp SQLite homes.",
+  "sectors": [
+    {
+      "sector_id": "retail_omnichannel",
+      "display_name": "Retail & Omnichannel Commerce",
+      "primary_entity": "inventory_ledger",
+      "legacy_pattern": "Nightly ERP/POS CSV dumps with unvalidated stock strings and delayed BOPIS inventory reconciliation",
+      "event_pattern": "Real-time inventory reservation outbox + idempotent uuid5 sales order events",
+      "primary_business_outcome": "Eliminates silent-zero stockouts, oversell races, and 24-hour inventory lag across stores and e-commerce.",
+      "legacy_batch_cadence_minutes": 1440,
+      "target_event_sla_ms": 250,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "healthcare_payer_clinical",
+      "display_name": "Healthcare Payer & Clinical Operations",
+      "primary_entity": "medical_claim",
+      "legacy_pattern": "Nightly X12 837/835 flat-file batches with PHI landing in non-isolated staging buckets",
+      "event_pattern": "Fail-closed TIER_PHI gated claims/prior-auth outbox with zero-PII Ed25519 event refs",
+      "primary_business_outcome": "Enforces zero PHI leakage on non-BAA tiers while reducing prior-auth and claim adjudication latency from days to seconds.",
+      "legacy_batch_cadence_minutes": 1440,
+      "target_event_sla_ms": 500,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "pharma_coldchain_distribution",
+      "display_name": "Pharma & Cold-Chain Distribution",
+      "primary_entity": "lot_batch",
+      "legacy_pattern": "End-of-shift cold-chain CSV logger downloads missing excursion spikes and breaking DSCSA lot lineage",
+      "event_pattern": "Sub-second thermal excursion & atomic recall quarantine event streams",
+      "primary_business_outcome": "Catches temperature excursions before product spoilage and isolates recalled lots across pharmacies instantaneously.",
+      "legacy_batch_cadence_minutes": 720,
+      "target_event_sla_ms": 150,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "banking_payments_lending",
+      "display_name": "Banking, Payments & Lending",
+      "primary_entity": "payment_instruction",
+      "legacy_pattern": "End-of-day ACH/wire posting batches vulnerable to dual-write split-brain and non-idempotent retries",
+      "event_pattern": "Atomic transactional outbox + idempotent posting keys + secret-redacted exception handling",
+      "primary_business_outcome": "Prevents duplicate debits, eliminates split-brain reconciliation drift, and gives continuous intraday liquidity visibility.",
+      "legacy_batch_cadence_minutes": 360,
+      "target_event_sla_ms": 100,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "insurance_underwriting_claims",
+      "display_name": "Insurance Underwriting & Claims",
+      "primary_entity": "fnol_incident",
+      "legacy_pattern": "Overnight CAT claims extracts and conflicting local-adjuster vs. core reserve spreadsheets",
+      "event_pattern": "Conflict-protected FNOL-to-reserve event stream with enum quarantine replay",
+      "primary_business_outcome": "Prevents silent reserve overwrites during catastrophe surges and shrinks FNOL-to-first-contact turnaround.",
+      "legacy_batch_cadence_minutes": 1440,
+      "target_event_sla_ms": 400,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "cloud_ai_telecom_saas",
+      "display_name": "Cloud, AI, Telecom & SaaS",
+      "primary_entity": "metered_usage_event",
+      "legacy_pattern": "Hourly usage CSV dumps where missing COGS/usage defaults to $0 (violating NFR-001) and webhook drift breaks billing",
+      "event_pattern": "NULL-honest metered usage event stream with fail-closed drift guard and idempotent aggregation",
+      "primary_business_outcome": "Protects gross-margin honesty (never $0 for missing COGS), prevents double-billing on webhook retries, and isolates SLA breaches fast.",
+      "legacy_batch_cadence_minutes": 60,
+      "target_event_sla_ms": 100,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "energy_utilities_commodities",
+      "display_name": "Energy, Utilities & Commodities",
+      "primary_entity": "commodity_trade_ticket",
+      "legacy_pattern": "SCADA/historian CSV exports with drifting columns, out-of-order custody tickets, and unparseable BTU/barrel strings",
+      "event_pattern": "Ordered outbox custody transfer events + SHA-256 backup/restore integrity drill",
+      "primary_business_outcome": "Ensures auditable barrel/BTU custody reconciliation, catches uncalibrated gauge readings, and eliminates trade settlement lag.",
+      "legacy_batch_cadence_minutes": 480,
+      "target_event_sla_ms": 300,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "automotive_industrial_mfg",
+      "display_name": "Automotive, Aerospace & Industrial Mfg",
+      "primary_entity": "assembly_unit_vin",
+      "legacy_pattern": "Nightly PLM-vs-ERP BOM CSV syncs with conflicting revisions and slow multi-tier VIN-to-lot recall traceability",
+      "event_pattern": "Field-authority conflict resolution + real-time VIN-to-lot fault correlation events",
+      "primary_business_outcome": "Traces defective supplier lots to affected VINs/airframes in seconds and prevents silent drops of failed QA checks.",
+      "legacy_batch_cadence_minutes": 720,
+      "target_event_sla_ms": 200,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "logistics_parcel_freight",
+      "display_name": "Logistics, Parcel & Air Freight",
+      "primary_entity": "waybill_consignment",
+      "legacy_pattern": "Delayed hub scan batches, customs HS-code schema drift, and 12h+ lag before exception rerouting",
+      "event_pattern": "Real-time exception rerouting events + fail-closed customs schema-drift pause",
+      "primary_business_outcome": "Reroutes delayed consignments before SLA breach and blocks corrupted customs declarations from clearing.",
+      "legacy_batch_cadence_minutes": 360,
+      "target_event_sla_ms": 150,
+      "synthetic_archetype": true
+    },
+    {
+      "sector_id": "cpg_food_agriculture_retail",
+      "display_name": "CPG, Food Service & Grocery Retail",
+      "primary_entity": "store_replenishment_po",
+      "legacy_pattern": "EDI CSV trade promo mismatches causing deduction disputes and 24h PO batch lag driving perishable shrink",
+      "event_pattern": "Event-driven store replenishment & promo deduction reconciliation with deterministic replay",
+      "primary_business_outcome": "Cuts perishable shrinkage, prevents duplicate store POs, and eliminates unverified trade-promo chargebacks.",
+      "legacy_batch_cadence_minutes": 1440,
+      "target_event_sla_ms": 250,
+      "synthetic_archetype": true
+    }
+  ],
+  "businesses": [
+    {
+      "rank": 1,
+      "name": "Walmart",
+      "sector_id": "retail_omnichannel",
+      "legacy_systems": [
+        "POS batch CSV",
+        "Mainframe ERP",
+        "WMIS inventory drop"
+      ],
+      "typical_defects": [
+        "SILENT_ZERO_STOCK",
+        "SCHEMA_DRIFT",
+        "LATE_REPLENISHMENT"
+      ],
+      "event_pattern": "inventory.stock.reserved",
+      "target_business_kpis": [
+        "in_stock_rate",
+        "oversell_rate",
+        "fill_latency_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 2,
+      "name": "Amazon",
+      "sector_id": "retail_omnichannel",
+      "legacy_systems": [
+        "WMS flat-file mirror",
+        "Seller feed XML",
+        "Billing CSV"
+      ],
+      "typical_defects": [
+        "DUPLICATE_ORDER_EVENT",
+        "DRIFTED_SELLER_COLS",
+        "MISSING_NATURAL_KEY"
+      ],
+      "event_pattern": "commerce.sales_order.confirmed",
+      "target_business_kpis": [
+        "promise_accuracy_pct",
+        "idempotent_dedup_rate",
+        "click_to_ship_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 3,
+      "name": "Costco",
+      "sector_id": "retail_omnichannel",
+      "legacy_systems": [
+        "AS/400 depot extract",
+        "Club POS dump",
+        "Vendor EDI 856"
+      ],
+      "typical_defects": [
+        "UNMAPPED_STATUS_CODE",
+        "BATCH_CONFLICT",
+        "NULL_COST_COERCION"
+      ],
+      "event_pattern": "depot.pallet.received",
+      "target_business_kpis": [
+        "shrink_variance_pct",
+        "turn_velocity",
+        "reconciliation_lag_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 4,
+      "name": "Home Depot",
+      "sector_id": "retail_omnichannel",
+      "legacy_systems": [
+        "Store SKU feed",
+        "Pro Desk CSV",
+        "Vendor dropship API"
+      ],
+      "typical_defects": [
+        "PRO_PRICE_CONFLICT",
+        "DATE_FORMAT_DRIFT",
+        "SECRET_IN_ERROR_LOG"
+      ],
+      "event_pattern": "fulfillment.shipment.dispatched",
+      "target_business_kpis": [
+        "bopis_cancel_rate",
+        "quote_to_cash_hours",
+        "drift_mttr_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 5,
+      "name": "Target",
+      "sector_id": "retail_omnichannel",
+      "legacy_systems": [
+        "Store-as-hub batch",
+        "Promo calendar XLSX",
+        "RMA CSV"
+      ],
+      "typical_defects": [
+        "MARKDOWN_RACE",
+        "DUPLICATE_RMA_KEY",
+        "STALE_AVAILABILITY"
+      ],
+      "event_pattern": "inventory.ledger.adjusted",
+      "target_business_kpis": [
+        "digital_fulfill_margin",
+        "markdown_leakage_pct",
+        "rma_cycle_hours"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 6,
+      "name": "UnitedHealth Group",
+      "sector_id": "healthcare_payer_clinical",
+      "legacy_systems": [
+        "EDI 837 batch",
+        "Mainframe claims core",
+        "Legacy EHR feed"
+      ],
+      "typical_defects": [
+        "PHI_NON_ISOLATED_TIER",
+        "PEND_AMOUNT_ZEROED",
+        "DUPLICATE_CLAIM_ID"
+      ],
+      "event_pattern": "claims.medical_claim.adjudicated",
+      "target_business_kpis": [
+        "prior_auth_turnaround_min",
+        "first_pass_clean_claim_pct",
+        "phi_gate_blocks"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 7,
+      "name": "CVS Health",
+      "sector_id": "healthcare_payer_clinical",
+      "legacy_systems": [
+        "PBM nightly drop",
+        "Retail Rx switch",
+        "ERA 835 CSV"
+      ],
+      "typical_defects": [
+        "RX_NDC_DRIFT",
+        "PII_IN_EVENT_REF",
+        "BATCH_LAG_24H"
+      ],
+      "event_pattern": "pharmacy.rx_fill.verified",
+      "target_business_kpis": [
+        "rx_adjudication_ms",
+        "generic_dispense_pct",
+        "reconciliation_accuracy"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 8,
+      "name": "Cigna",
+      "sector_id": "healthcare_payer_clinical",
+      "legacy_systems": [
+        "Eligibility 834 file",
+        "Prior-auth queue DB",
+        "Clearinghouse SFTP"
+      ],
+      "typical_defects": [
+        "STALE_ELIGIBILITY",
+        "UNMAPPED_CLAIM_STATUS",
+        "CONFLICTING_RESERVE"
+      ],
+      "event_pattern": "clinical.prior_auth.decided",
+      "target_business_kpis": [
+        "auth_sla_compliance_pct",
+        "appeal_rate_pct",
+        "audit_completeness"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 9,
+      "name": "Elevance Health",
+      "sector_id": "healthcare_payer_clinical",
+      "legacy_systems": [
+        "Regional plan silos",
+        "Provider roster CSV",
+        "HEDIS export"
+      ],
+      "typical_defects": [
+        "PROVIDER_NPI_MISMATCH",
+        "MISSING_DOS_DATE",
+        "DUPLICATE_ERA_POST"
+      ],
+      "event_pattern": "clinical.care_gap.flagged",
+      "target_business_kpis": [
+        "care_gap_closure_rate",
+        "provider_data_accuracy",
+        "hedis_refresh_lag_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 10,
+      "name": "Centene",
+      "sector_id": "healthcare_payer_clinical",
+      "legacy_systems": [
+        "Medicaid state feeds",
+        "Encounter flat files",
+        "Pharmacy CSV"
+      ],
+      "typical_defects": [
+        "STATE_SCHEMA_DRIFT",
+        "NULL_PAID_ZEROED",
+        "TOKEN_LEAK_QUARANTINE"
+      ],
+      "event_pattern": "claims.remittance_era.posted",
+      "target_business_kpis": [
+        "state_encounter_accept_pct",
+        "denial_rework_cost",
+        "drift_pause_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 11,
+      "name": "McKesson",
+      "sector_id": "pharma_coldchain_distribution",
+      "legacy_systems": [
+        "WMS lot extract",
+        "Logger CSV dump",
+        "EDI 856 ASN"
+      ],
+      "typical_defects": [
+        "TEMP_EXCURSION_LAG",
+        "MISSING_LOT_EXPIRY",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "coldchain.lot_batch.quarantined",
+      "target_business_kpis": [
+        "spoilage_loss_pct",
+        "recall_isolation_sec",
+        "dscsa_match_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 12,
+      "name": "Cencora",
+      "sector_id": "pharma_coldchain_distribution",
+      "legacy_systems": [
+        "DC pallet batch",
+        "EPCIS XML drop",
+        "ERP replenishment"
+      ],
+      "typical_defects": [
+        "SERIAL_LINEAGE_BREAK",
+        "DUPLICATE_SCAN",
+        "NULL_TEMP_ZEROED"
+      ],
+      "event_pattern": "dscsa.serial_event.verified",
+      "target_business_kpis": [
+        "epcis_pass_rate",
+        "excursion_detect_ms",
+        "fill_rate_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 13,
+      "name": "Cardinal Health",
+      "sector_id": "pharma_coldchain_distribution",
+      "legacy_systems": [
+        "Cold-room CSV",
+        "Hospital order feed",
+        "Recall email"
+      ],
+      "typical_defects": [
+        "RECALL_DELAY_12H",
+        "UNMAPPED_DISPOSITION",
+        "CONFLICT_QTY"
+      ],
+      "event_pattern": "supply.recall.issued",
+      "target_business_kpis": [
+        "quarantine_sla_sec",
+        "chargeback_error_pct",
+        "audit_readiness"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 14,
+      "name": "Johnson & Johnson",
+      "sector_id": "pharma_coldchain_distribution",
+      "legacy_systems": [
+        "Plant batch LIMS",
+        "3PL status drop",
+        "Quality CSV"
+      ],
+      "typical_defects": [
+        "BATCH_RELEASE_CONFLICT",
+        "DATE_FORMAT_DRIFT",
+        "SECRET_LOG_LEAK"
+      ],
+      "event_pattern": "quality.lot_batch.released",
+      "target_business_kpis": [
+        "batch_cycle_hours",
+        "first_time_right_pct",
+        "capa_trigger_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 15,
+      "name": "Eli Lilly",
+      "sector_id": "pharma_coldchain_distribution",
+      "legacy_systems": [
+        "Biologics telemetry CSV",
+        "Specialty DC feed",
+        "Cold-box XLSX"
+      ],
+      "typical_defects": [
+        "BIOLOGIC_TEMP_BLIND",
+        "BAD_ENUM_SENSOR",
+        "DUPLICATE_ORDER"
+      ],
+      "event_pattern": "coldchain.sensor_reading.excursion",
+      "target_business_kpis": [
+        "excursion_prevent_pct",
+        "patient_delivery_sla",
+        "coldchain_integrity"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 16,
+      "name": "JPMorgan Chase",
+      "sector_id": "banking_payments_lending",
+      "legacy_systems": [
+        "Core ledger batch",
+        "SWIFT gateway file",
+        "Card switch CSV"
+      ],
+      "typical_defects": [
+        "DUAL_WRITE_SPLIT_BRAIN",
+        "DUPLICATE_WIRE_RETRY",
+        "TOKEN_LEAK_LOG"
+      ],
+      "event_pattern": "payments.instruction.settled",
+      "target_business_kpis": [
+        "duplicate_debit_count",
+        "intraday_liquidity_lag_ms",
+        "recon_break_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 17,
+      "name": "Bank of America",
+      "sector_id": "banking_payments_lending",
+      "legacy_systems": [
+        "ACH batch window",
+        "Core DDA mirror",
+        "Dispute CSV"
+      ],
+      "typical_defects": [
+        "PENDING_AMT_ZEROED",
+        "CONFLICT_SETTLE_STATE",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "ledger.posting.committed",
+      "target_business_kpis": [
+        "settlement_sla_ms",
+        "dispute_cycle_days",
+        "idempotency_hit_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 18,
+      "name": "Citigroup",
+      "sector_id": "banking_payments_lending",
+      "legacy_systems": [
+        "Cross-border FX feed",
+        "Treasury flat file",
+        "Sanctions drop"
+      ],
+      "typical_defects": [
+        "CUTOFF_DATE_DRIFT",
+        "UNMAPPED_ISO20022",
+        "STALE_LIQUIDITY"
+      ],
+      "event_pattern": "treasury.position.updated",
+      "target_business_kpis": [
+        "nostro_break_count",
+        "fx_settlement_sec",
+        "sanctions_block_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 19,
+      "name": "Wells Fargo",
+      "sector_id": "banking_payments_lending",
+      "legacy_systems": [
+        "Lending core dump",
+        "Card auth batch",
+        "KYC flat file"
+      ],
+      "typical_defects": [
+        "MISSING_NATURAL_KEY",
+        "BAD_ENUM_STATUS",
+        "REPLAY_DUPLICATE"
+      ],
+      "event_pattern": "lending.repayment.posted",
+      "target_business_kpis": [
+        "posting_accuracy_pct",
+        "exception_replay_pct",
+        "audit_integrity"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 20,
+      "name": "Goldman Sachs",
+      "sector_id": "banking_payments_lending",
+      "legacy_systems": [
+        "Prime ledger CSV",
+        "Credit facility feed",
+        "Ops exception log"
+      ],
+      "typical_defects": [
+        "SECRET_IN_QUARANTINE",
+        "SCHEMA_DRIFT",
+        "STALE_RISK_EXPOSURE"
+      ],
+      "event_pattern": "credit.facility.drawn",
+      "target_business_kpis": [
+        "margin_call_latency_ms",
+        "drift_pause_rate",
+        "zero_secret_leaks"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 21,
+      "name": "Berkshire Hathaway (GEICO)",
+      "sector_id": "insurance_underwriting_claims",
+      "legacy_systems": [
+        "Legacy policy admin",
+        "Claims CSV drop",
+        "Repair shop feed"
+      ],
+      "typical_defects": [
+        "CONFLICT_RESERVE_EDIT",
+        "PENDING_RESERVE_ZEROED",
+        "DUPLICATE_FNOL"
+      ],
+      "event_pattern": "claims.fnol_incident.opened",
+      "target_business_kpis": [
+        "fnol_to_adjuster_min",
+        "reserve_accuracy_pct",
+        "conflict_catch_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 22,
+      "name": "State Farm",
+      "sector_id": "insurance_underwriting_claims",
+      "legacy_systems": [
+        "Agent desktop sync",
+        "CAT batch CSV",
+        "Subrogation XLSX"
+      ],
+      "typical_defects": [
+        "UNMAPPED_PERIL_CODE",
+        "SCHEMA_DRIFT",
+        "BATCH_LAG_24H"
+      ],
+      "event_pattern": "claims.reserve_entry.adjusted",
+      "target_business_kpis": [
+        "cat_surge_sla_min",
+        "subrogation_recovery_pct",
+        "reconciliation_lag_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 23,
+      "name": "Progressive",
+      "sector_id": "insurance_underwriting_claims",
+      "legacy_systems": [
+        "Telematics trip batch",
+        "Policy rating CSV",
+        "FNOL web drop"
+      ],
+      "typical_defects": [
+        "BAD_DATE_LOSS",
+        "DUPLICATE_INCIDENT",
+        "TOKEN_LEAK"
+      ],
+      "event_pattern": "underwriting.policy.endorsed",
+      "target_business_kpis": [
+        "loss_ratio_drift_bps",
+        "straight_through_pct",
+        "replay_success_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 24,
+      "name": "MetLife",
+      "sector_id": "insurance_underwriting_claims",
+      "legacy_systems": [
+        "Group benefits 834",
+        "Actuarial loss CSV",
+        "Legacy mainframe"
+      ],
+      "typical_defects": [
+        "GROUP_KEY_MISSING",
+        "NULL_AMOUNT_ZEROED",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "claims.loss_run.published",
+      "target_business_kpis": [
+        "close_cycle_days",
+        "actuarial_freshness_min",
+        "audit_pass_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 25,
+      "name": "Prudential",
+      "sector_id": "insurance_underwriting_claims",
+      "legacy_systems": [
+        "Policyholder sync",
+        "Reserve ledger drop",
+        "Annuity feed"
+      ],
+      "typical_defects": [
+        "CONFLICT_STATUS",
+        "DRIFTED_TAX_COL",
+        "REPLAY_DUPLICATE"
+      ],
+      "event_pattern": "claims.subrogation.recovered",
+      "target_business_kpis": [
+        "reserve_variance_pct",
+        "payout_accuracy_pct",
+        "backup_verify_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 26,
+      "name": "Alphabet",
+      "sector_id": "cloud_ai_telecom_saas",
+      "legacy_systems": [
+        "Cloud billing CSV",
+        "Usage log export",
+        "Support queue"
+      ],
+      "typical_defects": [
+        "MISSING_COGS_ZEROED",
+        "USAGE_DUPLICATE",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "metering.usage_event.recorded",
+      "target_business_kpis": [
+        "billing_accuracy_pct",
+        "margin_honesty_pct",
+        "sla_detect_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 27,
+      "name": "Microsoft",
+      "sector_id": "cloud_ai_telecom_saas",
+      "legacy_systems": [
+        "EA seat sync",
+        "Azure meter feed",
+        "Partner webhook"
+      ],
+      "typical_defects": [
+        "ENTITLEMENT_CONFLICT",
+        "WEBHOOK_DRIFT",
+        "NULL_METER_ZEROED"
+      ],
+      "event_pattern": "billing.service_invoice.issued",
+      "target_business_kpis": [
+        "overage_dispute_rate",
+        "idempotent_dedup_pct",
+        "close_latency_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 28,
+      "name": "Apple",
+      "sector_id": "cloud_ai_telecom_saas",
+      "legacy_systems": [
+        "Subscription receipt CSV",
+        "Device telemetry",
+        "Refund feed"
+      ],
+      "typical_defects": [
+        "DUPLICATE_RECEIPT",
+        "BAD_DATE_FORMAT",
+        "TOKEN_LEAK_LOG"
+      ],
+      "event_pattern": "entitlement.seat.provisioned",
+      "target_business_kpis": [
+        "renewal_accuracy_pct",
+        "refund_latency_min",
+        "secret_leak_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 29,
+      "name": "AT&T",
+      "sector_id": "cloud_ai_telecom_saas",
+      "legacy_systems": [
+        "CDR mediation batch",
+        "Circuit inventory DB",
+        "Ticket CSV"
+      ],
+      "typical_defects": [
+        "UNMAPPED_CIRCUIT_STATE",
+        "DROPPED_CDR_COL",
+        "CONFLICT_SLA"
+      ],
+      "event_pattern": "network.incident_sla.escalated",
+      "target_business_kpis": [
+        "mttr_minutes",
+        "cdr_reconcile_pct",
+        "drift_pause_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 30,
+      "name": "Comcast",
+      "sector_id": "cloud_ai_telecom_saas",
+      "legacy_systems": [
+        "Subscriber billing drop",
+        "CPE telemetry",
+        "Webhook queue"
+      ],
+      "typical_defects": [
+        "DUPLICATE_CREDIT",
+        "MISSING_TENANT_KEY",
+        "STALE_ENTITLEMENT"
+      ],
+      "event_pattern": "billing.credit_memo.applied",
+      "target_business_kpis": [
+        "billing_ticket_rate",
+        "churn_signal_lag_min",
+        "audit_checksum_ok"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 31,
+      "name": "ExxonMobil",
+      "sector_id": "energy_utilities_commodities",
+      "legacy_systems": [
+        "SCADA historian CSV",
+        "ETRM trade batch",
+        "Custody XLSX"
+      ],
+      "typical_defects": [
+        "HISTORIAN_DRIFT",
+        "UNPARSEABLE_BBL",
+        "OUT_OF_ORDER_TICKET"
+      ],
+      "event_pattern": "energy.trade_ticket.confirmed",
+      "target_business_kpis": [
+        "settlement_cycle_hours",
+        "custody_variance_bbl",
+        "audit_checksum_ok"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 32,
+      "name": "Chevron",
+      "sector_id": "energy_utilities_commodities",
+      "legacy_systems": [
+        "Terminal gauge drop",
+        "Pipeline nomination",
+        "ERP invoice"
+      ],
+      "typical_defects": [
+        "NULL_BBL_ZEROED",
+        "DUPLICATE_NOMINATION",
+        "CONFLICT_PRICE"
+      ],
+      "event_pattern": "energy.cargo.nominated",
+      "target_business_kpis": [
+        "nomination_error_pct",
+        "tank_reconcile_min",
+        "drift_mttr_min"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 33,
+      "name": "Marathon Petroleum",
+      "sector_id": "energy_utilities_commodities",
+      "legacy_systems": [
+        "Refinery feed batch",
+        "Emissions CSV",
+        "CMMS export"
+      ],
+      "typical_defects": [
+        "MISSING_TICKET_KEY",
+        "BAD_ENUM_COMMODITY",
+        "TOKEN_LEAK"
+      ],
+      "event_pattern": "energy.emissions.reported",
+      "target_business_kpis": [
+        "epa_audit_ready_pct",
+        "downtime_detect_min",
+        "secret_redaction_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 34,
+      "name": "Phillips 66",
+      "sector_id": "energy_utilities_commodities",
+      "legacy_systems": [
+        "Midstream flat file",
+        "Settlement CSV",
+        "Gauge telemetry"
+      ],
+      "typical_defects": [
+        "SCHEMA_DRIFT",
+        "DATE_FORMAT_DRIFT",
+        "REPLAY_DUPLICATE"
+      ],
+      "event_pattern": "energy.settlement.posted",
+      "target_business_kpis": [
+        "invoice_dispute_pct",
+        "idempotency_rate",
+        "event_sla_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 35,
+      "name": "Valero",
+      "sector_id": "energy_utilities_commodities",
+      "legacy_systems": [
+        "Crack spread batch",
+        "Feedstock lot CSV",
+        "Terminal log"
+      ],
+      "typical_defects": [
+        "CONFLICT_SETTLEMENT",
+        "STALE_TANK_LEVEL",
+        "UNMAPPED_GRADE"
+      ],
+      "event_pattern": "energy.tank_gauge.alerted",
+      "target_business_kpis": [
+        "inventory_loss_pct",
+        "hedge_lag_min",
+        "recon_accuracy_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 36,
+      "name": "Ford",
+      "sector_id": "automotive_industrial_mfg",
+      "legacy_systems": [
+        "Plant MES dump",
+        "PLM BOM export",
+        "Dealer warranty CSV"
+      ],
+      "typical_defects": [
+        "BOM_CONFLICT",
+        "DROPPED_QA_FAIL",
+        "RECALL_TRACE_LAG"
+      ],
+      "event_pattern": "mfg.assembly_vin.inspected",
+      "target_business_kpis": [
+        "recall_trace_sec",
+        "warranty_cost_pct",
+        "qa_escape_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 37,
+      "name": "General Motors",
+      "sector_id": "automotive_industrial_mfg",
+      "legacy_systems": [
+        "Supplier lot feed",
+        "Telematics batch",
+        "ERP work order"
+      ],
+      "typical_defects": [
+        "UNMAPPED_QA_STATUS",
+        "NULL_COST_ZEROED",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "telematics.fault.correlated",
+      "target_business_kpis": [
+        "fault_to_fix_hours",
+        "lot_lineage_pct",
+        "conflict_catch_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 38,
+      "name": "Boeing",
+      "sector_id": "automotive_industrial_mfg",
+      "legacy_systems": [
+        "Airframe serial DB",
+        "Supplier cert CSV",
+        "ECO flat file"
+      ],
+      "typical_defects": [
+        "ECO_REVISION_CLASH",
+        "MISSING_SERIAL_KEY",
+        "SECRET_LEAK"
+      ],
+      "event_pattern": "engineering.eco.released",
+      "target_business_kpis": [
+        "config_audit_pct",
+        "qa_hold_latency_ms",
+        "backup_verify_ok"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 39,
+      "name": "Lockheed Martin",
+      "sector_id": "automotive_industrial_mfg",
+      "legacy_systems": [
+        "Program MES CSV",
+        "Defense QA drop",
+        "BOM XLSX"
+      ],
+      "typical_defects": [
+        "BAD_INSPECT_DATE",
+        "DUPLICATE_CLAIM",
+        "DRIFTED_SPEC_COL"
+      ],
+      "event_pattern": "quality.inspection.failed",
+      "target_business_kpis": [
+        "first_pass_yield_pct",
+        "trace_completeness",
+        "drift_pause_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 40,
+      "name": "Caterpillar",
+      "sector_id": "automotive_industrial_mfg",
+      "legacy_systems": [
+        "Dealer telematics",
+        "Parts lot batch",
+        "Warranty CSV"
+      ],
+      "typical_defects": [
+        "DUPLICATE_FAULT",
+        "STALE_PARTS_LOT",
+        "CONFLICT_WARRANTY"
+      ],
+      "event_pattern": "warranty.claim.approved",
+      "target_business_kpis": [
+        "uptime_pct",
+        "parts_fill_rate_pct",
+        "replay_recovery_pct"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 41,
+      "name": "UPS",
+      "sector_id": "logistics_parcel_freight",
+      "legacy_systems": [
+        "Hub scan batch",
+        "Customs EDI 309",
+        "Rating CSV"
+      ],
+      "typical_defects": [
+        "SCAN_OUT_OF_ORDER",
+        "CUSTOMS_DRIFT",
+        "EXCEPTION_LAG"
+      ],
+      "event_pattern": "logistics.waybill.exception",
+      "target_business_kpis": [
+        "on_time_delivery_pct",
+        "reroute_latency_ms",
+        "customs_hold_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 42,
+      "name": "FedEx",
+      "sector_id": "logistics_parcel_freight",
+      "legacy_systems": [
+        "Sortation flat file",
+        "AWB manifest CSV",
+        "Invoice drop"
+      ],
+      "typical_defects": [
+        "NULL_WEIGHT_ZEROED",
+        "DUPLICATE_SCAN",
+        "CONFLICT_STATUS"
+      ],
+      "event_pattern": "logistics.parcel.scanned",
+      "target_business_kpis": [
+        "scan_visibility_pct",
+        "billing_accuracy_pct",
+        "replay_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 43,
+      "name": "Delta Air Lines",
+      "sector_id": "logistics_parcel_freight",
+      "legacy_systems": [
+        "Cargo manifest CSV",
+        "Flight leg feed",
+        "Customs XLSX"
+      ],
+      "typical_defects": [
+        "ROUTE_LEG_CONFLICT",
+        "BAD_DATE_SCAN",
+        "TOKEN_LEAK"
+      ],
+      "event_pattern": "freight.manifest.departed",
+      "target_business_kpis": [
+        "cargo_load_factor",
+        "misconnect_rate",
+        "audit_checksum_ok"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 44,
+      "name": "United Airlines",
+      "sector_id": "logistics_parcel_freight",
+      "legacy_systems": [
+        "Ramp scanner dump",
+        "ULD tracking CSV",
+        "Billing feed"
+      ],
+      "typical_defects": [
+        "MISSING_WAYBILL_KEY",
+        "UNMAPPED_EXC_CODE",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "freight.customs.cleared",
+      "target_business_kpis": [
+        "uld_turn_min",
+        "claim_rate_pct",
+        "drift_pause_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 45,
+      "name": "American Airlines",
+      "sector_id": "logistics_parcel_freight",
+      "legacy_systems": [
+        "Station manifest",
+        "Customs broker CSV",
+        "Delay log"
+      ],
+      "typical_defects": [
+        "DELAY_NOTIFY_LAG",
+        "DUPLICATE_INVOICE",
+        "NULL_FEE_ZEROED"
+      ],
+      "event_pattern": "logistics.exception.rerouted",
+      "target_business_kpis": [
+        "sla_recovery_pct",
+        "broker_rework_pct",
+        "event_sla_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 46,
+      "name": "PepsiCo",
+      "sector_id": "cpg_food_agriculture_retail",
+      "legacy_systems": [
+        "DSD route CSV",
+        "Trade promo XLSX",
+        "EDI 812 claims"
+      ],
+      "typical_defects": [
+        "PROMO_DEDUCTION_DISPUTE",
+        "DUPLICATE_PO",
+        "SCHEMA_DRIFT"
+      ],
+      "event_pattern": "cpg.store_po.submitted",
+      "target_business_kpis": [
+        "dsd_on_shelf_pct",
+        "deduction_rework_pct",
+        "po_latency_ms"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 47,
+      "name": "Procter & Gamble",
+      "sector_id": "cpg_food_agriculture_retail",
+      "legacy_systems": [
+        "Retailer POS drop",
+        "Promo calendar CSV",
+        "ASN batch"
+      ],
+      "typical_defects": [
+        "NULL_QTY_ZEROED",
+        "UNMAPPED_PROMO_CODE",
+        "CONFLICT_COST"
+      ],
+      "event_pattern": "cpg.trade_promo.settled",
+      "target_business_kpis": [
+        "promo_roi_accuracy",
+        "retail_osa_pct",
+        "idempotency_rate"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 48,
+      "name": "Sysco",
+      "sector_id": "cpg_food_agriculture_retail",
+      "legacy_systems": [
+        "Cold-route drop",
+        "Restaurant PO CSV",
+        "Freshness log"
+      ],
+      "typical_defects": [
+        "PERISHABLE_LAG_24H",
+        "BAD_EXPIRY_DATE",
+        "TOKEN_LEAK"
+      ],
+      "event_pattern": "food.freshness_lot.alerted",
+      "target_business_kpis": [
+        "spoilage_shrink_pct",
+        "on_time_drop_pct",
+        "audit_checksum_ok"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 49,
+      "name": "Kroger",
+      "sector_id": "cpg_food_agriculture_retail",
+      "legacy_systems": [
+        "Store shelf batch",
+        "Vendor PO EDI 850",
+        "Deduction CSV"
+      ],
+      "typical_defects": [
+        "MISSING_PO_KEY",
+        "DRIFTED_GTIN_COL",
+        "REPLAY_DUPLICATE"
+      ],
+      "event_pattern": "grocery.shelf_stock.replenished",
+      "target_business_kpis": [
+        "fresh_shrink_bps",
+        "auto_po_accuracy_pct",
+        "drift_pause_count"
+      ],
+      "synthetic_archetype": true
+    },
+    {
+      "rank": 50,
+      "name": "Albertsons",
+      "sector_id": "cpg_food_agriculture_retail",
+      "legacy_systems": [
+        "Banner inventory CSV",
+        "Promo claim feed",
+        "Route manifest"
+      ],
+      "typical_defects": [
+        "CONFLICT_PO_STATUS",
+        "STALE_SHELF_QTY",
+        "NULL_AMOUNT_ZEROED"
+      ],
+      "event_pattern": "grocery.deduction.reconciled",
+      "target_business_kpis": [
+        "dispute_resolution_days",
+        "in_stock_fresh_pct",
+        "event_sla_ms"
+      ],
+      "synthetic_archetype": true
+    }
+  ]
+}
