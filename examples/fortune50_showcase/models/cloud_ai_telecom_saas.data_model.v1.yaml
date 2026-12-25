@@ -1,0 +1,319 @@
+schema_version: customer_data.model.v1
+model_id: cloud_ai_telecom_v1
+version: 1
+tenant_vertical: cloud_ai_telecom_saas
+description: Synthetic Fortune 50 cloud/AI/telecom model covering tenant orgs, plans,
+  entitlements, metered usage, invoices, credits, circuits, incidents, and webhook
+  logs.
+entities:
+- entity_id: tenant_org
+  label: Tenant Organization
+  ownership_mode: authoritative
+  data_classification: confidential_pii
+  natural_key:
+  - tenant_code
+  fields:
+  - name: tenant_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: org_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: billing_email
+    type: string
+    nullable: true
+    pii_tag: email
+  - name: tenant_tier
+    type: enum
+    nullable: false
+    enum_values:
+    - starter
+    - growth
+    - enterprise
+    - sovereign
+    default: starter
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - billing_email
+- entity_id: subscription_plan
+  label: Subscription Plan
+  ownership_mode: authoritative
+  data_classification: public
+  natural_key:
+  - plan_sku
+  fields:
+  - name: plan_sku
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: plan_title
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: monthly_base_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  retention_days: 2555
+- entity_id: entitlement_seat
+  label: Entitlement Seat
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - tenant_code
+  - seat_code
+  fields:
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: seat_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: plan_sku
+    type: ref
+    nullable: false
+    ref_entity: subscription_plan
+  - name: seat_status
+    type: enum
+    nullable: false
+    enum_values:
+    - active
+    - invited
+    - suspended
+    - revoked
+    default: active
+  relationships:
+  - name: es_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  - name: es_plan
+    target_entity: subscription_plan
+    cardinality: N:1
+    source_field: plan_sku
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: metered_usage_event
+  label: Metered Usage Event
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - meter_event_id
+  fields:
+  - name: meter_event_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: metric_code
+    type: enum
+    nullable: false
+    enum_values:
+    - ai_tokens
+    - api_calls
+    - storage_gb
+    - bandwidth_gb
+    - voice_min
+    default: api_calls
+  - name: quantity_units
+    type: decimal
+    nullable: true
+    pii_tag: none
+  - name: unit_cogs_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: usage_status
+    type: enum
+    nullable: false
+    enum_values:
+    - pending_rating
+    - rated
+    - invoiced
+    - disputed
+    default: pending_rating
+  - name: occurred_on
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: mue_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: service_invoice
+  label: Service Invoice
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - invoice_num
+  fields:
+  - name: invoice_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: total_due_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: invoice_status
+    type: enum
+    nullable: false
+    enum_values:
+    - draft
+    - open
+    - paid
+    - void
+    default: draft
+  relationships:
+  - name: si_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: billing_credit_memo
+  label: Billing Credit Memo
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - credit_num
+  fields:
+  - name: credit_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: invoice_num
+    type: ref
+    nullable: false
+    ref_entity: service_invoice
+  - name: credit_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: bcm_inv
+    target_entity: service_invoice
+    cardinality: N:1
+    source_field: invoice_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: network_circuit_asset
+  label: Network Circuit Asset
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - circuit_id
+  fields:
+  - name: circuit_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: bandwidth_mbps
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: circuit_state
+    type: enum
+    nullable: false
+    enum_values:
+    - up
+    - degraded
+    - down
+    - maintenance
+    default: up
+  relationships:
+  - name: nca_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: incident_sla_ticket
+  label: Incident SLA Ticket
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - ticket_num
+  fields:
+  - name: ticket_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: severity
+    type: enum
+    nullable: false
+    enum_values:
+    - sev1
+    - sev2
+    - sev3
+    - sev4
+    default: sev3
+  - name: ticket_status
+    type: enum
+    nullable: false
+    enum_values:
+    - open
+    - mitigated
+    - resolved
+    default: open
+  relationships:
+  - name: ist_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: webhook_delivery_log
+  label: Webhook Delivery Log
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - delivery_id
+  fields:
+  - name: delivery_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: tenant_code
+    type: ref
+    nullable: false
+    ref_entity: tenant_org
+  - name: http_status
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: delivered_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: wdl_tenant
+    target_entity: tenant_org
+    cardinality: N:1
+    source_field: tenant_code
+    on_delete: restrict
+  retention_days: 2555

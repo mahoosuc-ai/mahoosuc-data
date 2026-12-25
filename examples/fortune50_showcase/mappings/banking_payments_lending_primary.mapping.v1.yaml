@@ -1,0 +1,58 @@
+schema_version: customer_data.mapping.v1
+mapping_id: banking_payments_lending_primary
+version: 1
+entity_id: payment_instruction
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Banking, Payments & Lending
+  (banking_payments_lending).
+columns:
+- source: Instruction ID
+  target: instruction_id
+  transform: uppercase
+  on_error: quarantine
+- source: Source Account
+  target: source_account
+  transform: uppercase
+  on_error: quarantine
+- source: Rail
+  target: rail_type
+  transform: enum_map
+  enum_map:
+    ach: ach
+    wire: wire
+    fednow: fednow
+    swift: swift
+    card: card
+  on_error: quarantine
+- source: Status
+  target: payment_status
+  transform: enum_map
+  enum_map:
+    init: initiated
+    initiated: initiated
+    scrn: pending_screening
+    settled: settled
+    failed: failed
+    reversed: reversed
+  on_error: quarantine
+- source: Amount USD
+  target: amount_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Value Date
+  target: value_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine
+- source: Idempotent
+  target: idempotent_flag
+  transform: parse_bool
+  on_error: quarantine

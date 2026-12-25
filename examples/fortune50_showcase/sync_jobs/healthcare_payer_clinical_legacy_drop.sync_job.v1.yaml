@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: healthcare_payer_clinical_legacy_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: medical_claim
+mapping_id: healthcare_payer_clinical_primary
+secret_refs:
+  drop_token: env:SHOWCASE_HEALTHCARE_PAYER_CLINICAL_DROP_TOKEN
+conflict_policy: quarantine_conflict
+drift_policy: fail_closed_pause
+schedule: 0 */24 * * *
+max_rows_per_run: 10000
+enabled: true

@@ -47,6 +47,14 @@ Run the included end-to-end demo script (initializes a temp workspace, applies a
 ./examples/quickstart_demo.sh
 ```
 
+Or run the **Fortune 50 Market-Leader Archetype Showcase** (10 complex sector models, 93 entities, 50 businesses, dirty/drifted CSV fixtures, backup drills, and SHA-256 hash-chained event outbox):
+
+```bash
+python examples/fortune50_showcase/run_showcase.py
+```
+
+See [`examples/fortune50_showcase/README.md`](examples/fortune50_showcase/README.md) for the full 50-business coverage matrix.
+
 Or run the CLI commands step by step:
 
 ```bash

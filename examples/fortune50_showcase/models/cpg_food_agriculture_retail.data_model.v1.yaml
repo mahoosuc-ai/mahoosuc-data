@@ -1,0 +1,296 @@
+schema_version: customer_data.model.v1
+model_id: cpg_food_grocery_v1
+version: 1
+tenant_vertical: cpg_food_agriculture_retail
+description: Synthetic Fortune 50 CPG & grocery model covering GTIN products, distributors,
+  retail banners, shelf inventory, trade promos, cold routes, freshness expiry, replenishment
+  POs, and deductions.
+entities:
+- entity_id: brand_product_gtin
+  label: Brand Product GTIN
+  ownership_mode: authoritative
+  data_classification: public
+  natural_key:
+  - gtin_code
+  fields:
+  - name: gtin_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: brand_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: product_title
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: perishable_flag
+    type: boolean
+    nullable: false
+    default: false
+  retention_days: 2555
+- entity_id: distributor_branch
+  label: Distributor Branch
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - branch_code
+  fields:
+  - name: branch_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: branch_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: region_code
+    type: string
+    nullable: false
+    pii_tag: none
+  retention_days: 2555
+- entity_id: retail_banner_account
+  label: Retail Banner Account
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - banner_code
+  fields:
+  - name: banner_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: banner_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: edi_qualifier
+    type: string
+    nullable: true
+    pii_tag: none
+  retention_days: 2555
+- entity_id: store_shelf_inventory
+  label: Store Shelf Inventory
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - banner_code
+  - gtin_code
+  fields:
+  - name: banner_code
+    type: ref
+    nullable: false
+    ref_entity: retail_banner_account
+  - name: gtin_code
+    type: ref
+    nullable: false
+    ref_entity: brand_product_gtin
+  - name: shelf_qty
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: counted_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: ssi_banner
+    target_entity: retail_banner_account
+    cardinality: N:1
+    source_field: banner_code
+    on_delete: restrict
+  - name: ssi_gtin
+    target_entity: brand_product_gtin
+    cardinality: N:1
+    source_field: gtin_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: trade_promotion_deal
+  label: Trade Promotion Deal
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - promo_deal_code
+  fields:
+  - name: promo_deal_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: banner_code
+    type: ref
+    nullable: false
+    ref_entity: retail_banner_account
+  - name: gtin_code
+    type: ref
+    nullable: false
+    ref_entity: brand_product_gtin
+  - name: allowance_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: tpd_banner
+    target_entity: retail_banner_account
+    cardinality: N:1
+    source_field: banner_code
+    on_delete: restrict
+  - name: tpd_gtin
+    target_entity: brand_product_gtin
+    cardinality: N:1
+    source_field: gtin_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: cold_delivery_route
+  label: Cold Delivery Route
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - route_code
+  fields:
+  - name: route_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: branch_code
+    type: ref
+    nullable: false
+    ref_entity: distributor_branch
+  - name: temp_controlled
+    type: boolean
+    nullable: false
+    default: true
+  relationships:
+  - name: cdr_branch
+    target_entity: distributor_branch
+    cardinality: N:1
+    source_field: branch_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: freshness_lot_expiry
+  label: Freshness Lot Expiry
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - fresh_lot_id
+  fields:
+  - name: fresh_lot_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: gtin_code
+    type: ref
+    nullable: false
+    ref_entity: brand_product_gtin
+  - name: best_by_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: qty_cases
+    type: integer
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: fle_gtin
+    target_entity: brand_product_gtin
+    cardinality: N:1
+    source_field: gtin_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: store_replenishment_po
+  label: Store Replenishment PO
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - store_po_num
+  fields:
+  - name: store_po_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: banner_code
+    type: ref
+    nullable: false
+    ref_entity: retail_banner_account
+  - name: gtin_code
+    type: ref
+    nullable: false
+    ref_entity: brand_product_gtin
+  - name: cases_ordered
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: po_total_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: po_status
+    type: enum
+    nullable: false
+    enum_values:
+    - draft
+    - submitted
+    - confirmed
+    - delivered
+    - disputed
+    default: draft
+  - name: delivery_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: srpo_banner
+    target_entity: retail_banner_account
+    cardinality: N:1
+    source_field: banner_code
+    on_delete: restrict
+  - name: srpo_gtin
+    target_entity: brand_product_gtin
+    cardinality: N:1
+    source_field: gtin_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: deduction_chargeback_claim
+  label: Deduction Chargeback Claim
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - deduction_id
+  fields:
+  - name: deduction_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: store_po_num
+    type: ref
+    nullable: false
+    ref_entity: store_replenishment_po
+  - name: promo_deal_code
+    type: ref
+    nullable: true
+    ref_entity: trade_promotion_deal
+  - name: deducted_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: resolution_status
+    type: enum
+    nullable: false
+    enum_values:
+    - open
+    - matched
+    - disputed
+    - repaid
+    default: open
+  relationships:
+  - name: dcc_po
+    target_entity: store_replenishment_po
+    cardinality: N:1
+    source_field: store_po_num
+    on_delete: restrict
+  - name: dcc_promo
+    target_entity: trade_promotion_deal
+    cardinality: N:1
+    source_field: promo_deal_code
+    on_delete: set_null
+  retention_days: 2555

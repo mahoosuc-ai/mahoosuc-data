@@ -1,0 +1,14 @@
+schema_version: customer_data.sync_job.v1
+job_id: cloud_ai_telecom_saas_legacy_drop
+version: 1
+connector_type: file_drop
+direction: inbound_mirror
+entity_id: metered_usage_event
+mapping_id: cloud_ai_telecom_saas_primary
+secret_refs:
+  drop_token: env:SHOWCASE_CLOUD_AI_TELECOM_SAAS_DROP_TOKEN
+conflict_policy: quarantine_conflict
+drift_policy: fail_closed_pause
+schedule: 0 */1 * * *
+max_rows_per_run: 10000
+enabled: true

@@ -1,0 +1,70 @@
+schema_version: customer_data.mapping.v1
+mapping_id: pharma_coldchain_distribution_primary
+version: 1
+entity_id: lot_batch
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for Pharma & Cold-Chain Distribution
+  (pharma_coldchain_distribution).
+columns:
+- source: Lot Num
+  target: lot_num
+  transform: uppercase
+  on_error: quarantine
+- source: NDC
+  target: ndc_code
+  transform: trim
+  on_error: quarantine
+- source: Site Code
+  target: site_code
+  transform: uppercase
+  on_error: quarantine
+- source: Expiry
+  target: expiry_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine
+- source: Lot Status
+  target: lot_status
+  transform: enum_map
+  enum_map:
+    rel: released
+    released: released
+    transit: in_transit
+    quar: quarantined
+    quarantined: quarantined
+    recall: recalled
+    recalled: recalled
+    destroyed: destroyed
+  on_error: quarantine
+- source: Qty Units
+  target: quantity_units
+  transform: parse_int
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Min Temp C
+  target: min_temp_c
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: Max Temp C
+  target: max_temp_c
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'

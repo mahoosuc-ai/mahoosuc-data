@@ -1,0 +1,398 @@
+schema_version: customer_data.model.v1
+model_id: healthcare_payer_clinical_v1
+version: 1
+tenant_vertical: healthcare_payer_clinical
+description: Synthetic Fortune 50 payer/clinical archetype with regulated_phi isolation
+  gates covering members, providers, prior auth, encounters, claims, Rx fills, and
+  ERA remittances.
+entities:
+- entity_id: member_beneficiary
+  label: Member Beneficiary
+  ownership_mode: authoritative
+  data_classification: regulated_phi
+  natural_key:
+  - member_code
+  fields:
+  - name: member_code
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: full_name
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: birth_date
+    type: date
+    nullable: true
+    pii_tag: phi
+  - name: plan_code
+    type: ref
+    nullable: false
+    ref_entity: health_plan_benefit
+  - name: coverage_status
+    type: enum
+    nullable: false
+    enum_values:
+    - active
+    - pending
+    - terminated
+    - cobra
+    default: active
+  relationships:
+  - name: mem_plan
+    target_entity: health_plan_benefit
+    cardinality: N:1
+    source_field: plan_code
+    on_delete: restrict
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - full_name
+    - birth_date
+- entity_id: provider_npi
+  label: Provider NPI
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - npi_code
+  fields:
+  - name: npi_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: org_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: specialty
+    type: string
+    nullable: true
+    pii_tag: none
+  - name: network_status
+    type: enum
+    nullable: false
+    enum_values:
+    - in_network
+    - out_of_network
+    - suspended
+    default: in_network
+  retention_days: 2555
+- entity_id: health_plan_benefit
+  label: Health Plan Benefit
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - plan_code
+  fields:
+  - name: plan_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: plan_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: line_of_business
+    type: enum
+    nullable: false
+    enum_values:
+    - commercial
+    - medicare
+    - medicaid
+    - exchange
+    default: commercial
+  - name: deductible_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  retention_days: 2555
+- entity_id: prior_authorization
+  label: Prior Authorization
+  ownership_mode: hybrid_merged
+  data_classification: regulated_phi
+  natural_key:
+  - auth_num
+  fields:
+  - name: auth_num
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: member_code
+    type: ref
+    nullable: false
+    ref_entity: member_beneficiary
+  - name: npi_code
+    type: ref
+    nullable: false
+    ref_entity: provider_npi
+  - name: service_code
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: auth_status
+    type: enum
+    nullable: false
+    enum_values:
+    - submitted
+    - under_review
+    - approved
+    - denied
+    - expired
+    default: submitted
+  - name: requested_on
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: pa_member
+    target_entity: member_beneficiary
+    cardinality: N:1
+    source_field: member_code
+    on_delete: restrict
+  - name: pa_provider
+    target_entity: provider_npi
+    cardinality: N:1
+    source_field: npi_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: clinical_encounter
+  label: Clinical Encounter
+  ownership_mode: projected_mirror
+  data_classification: regulated_phi
+  natural_key:
+  - encounter_code
+  fields:
+  - name: encounter_code
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: member_code
+    type: ref
+    nullable: false
+    ref_entity: member_beneficiary
+  - name: npi_code
+    type: ref
+    nullable: false
+    ref_entity: provider_npi
+  - name: diagnosis_icd10
+    type: string
+    nullable: true
+    pii_tag: phi
+  - name: encounter_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: enc_member
+    target_entity: member_beneficiary
+    cardinality: N:1
+    source_field: member_code
+    on_delete: restrict
+  - name: enc_provider
+    target_entity: provider_npi
+    cardinality: N:1
+    source_field: npi_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: medical_claim
+  label: Medical Claim
+  ownership_mode: hybrid_merged
+  data_classification: regulated_phi
+  natural_key:
+  - claim_num
+  fields:
+  - name: claim_num
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: member_code
+    type: ref
+    nullable: false
+    ref_entity: member_beneficiary
+  - name: npi_code
+    type: ref
+    nullable: false
+    ref_entity: provider_npi
+  - name: service_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: claim_status
+    type: enum
+    nullable: false
+    enum_values:
+    - received
+    - pending_review
+    - adjudicated
+    - paid
+    - denied
+    default: received
+  - name: billed_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: allowed_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: paid_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: clm_member
+    target_entity: member_beneficiary
+    cardinality: N:1
+    source_field: member_code
+    on_delete: restrict
+  - name: clm_provider
+    target_entity: provider_npi
+    cardinality: N:1
+    source_field: npi_code
+    on_delete: restrict
+  retention_days: 2555
+  share_policy:
+    external_redact_fields:
+    - member_code
+- entity_id: claim_line_adjudication
+  label: Claim Line Adjudication
+  ownership_mode: authoritative
+  data_classification: regulated_phi
+  natural_key:
+  - claim_num
+  - line_seq
+  fields:
+  - name: claim_num
+    type: ref
+    nullable: false
+    ref_entity: medical_claim
+  - name: line_seq
+    type: integer
+    nullable: false
+    pii_tag: none
+  - name: cpt_code
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: line_allowed_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: carc_reason
+    type: string
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: cla_claim
+    target_entity: medical_claim
+    cardinality: N:1
+    source_field: claim_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: pharmacy_rx_fill
+  label: Pharmacy Rx Fill
+  ownership_mode: projected_mirror
+  data_classification: regulated_phi
+  natural_key:
+  - rx_fill_code
+  fields:
+  - name: rx_fill_code
+    type: string
+    nullable: false
+    pii_tag: phi
+  - name: member_code
+    type: ref
+    nullable: false
+    ref_entity: member_beneficiary
+  - name: ndc_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: days_supply
+    type: integer
+    nullable: true
+    pii_tag: none
+  - name: fill_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: plan_paid_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: rx_member
+    target_entity: member_beneficiary
+    cardinality: N:1
+    source_field: member_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: care_gap_alert
+  label: Care Gap Alert
+  ownership_mode: authoritative
+  data_classification: regulated_phi
+  natural_key:
+  - gap_code
+  fields:
+  - name: gap_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: member_code
+    type: ref
+    nullable: false
+    ref_entity: member_beneficiary
+  - name: measure_id
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: gap_status
+    type: enum
+    nullable: false
+    enum_values:
+    - open
+    - outreached
+    - closed
+    - excluded
+    default: open
+  - name: due_date
+    type: date
+    nullable: true
+    pii_tag: none
+  relationships:
+  - name: cg_member
+    target_entity: member_beneficiary
+    cardinality: N:1
+    source_field: member_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: remittance_era
+  label: Remittance ERA
+  ownership_mode: authoritative
+  data_classification: regulated_phi
+  natural_key:
+  - era_trace_num
+  fields:
+  - name: era_trace_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: claim_num
+    type: ref
+    nullable: false
+    ref_entity: medical_claim
+  - name: check_amount_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: posted_on
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: era_claim
+    target_entity: medical_claim
+    cardinality: N:1
+    source_field: claim_num
+    on_delete: restrict
+  retention_days: 2555

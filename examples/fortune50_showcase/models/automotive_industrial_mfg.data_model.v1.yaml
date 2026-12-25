@@ -1,0 +1,299 @@
+schema_version: customer_data.model.v1
+model_id: auto_industrial_mfg_v1
+version: 1
+tenant_vertical: automotive_industrial_mfg
+description: Synthetic Fortune 50 manufacturing archetype covering plants, BOM items,
+  supplier part lots, production orders, VIN/serial units, QA checks, warranty claims,
+  telematics, and ECOs.
+entities:
+- entity_id: manufacturing_plant
+  label: Manufacturing Plant
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - plant_code
+  fields:
+  - name: plant_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: plant_name
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: country_code
+    type: string
+    nullable: false
+    pii_tag: none
+  retention_days: 2555
+- entity_id: bill_of_material_item
+  label: Bill of Material Item
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - bom_part_num
+  fields:
+  - name: bom_part_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: part_title
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: revision_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: safety_critical
+    type: boolean
+    nullable: false
+    default: false
+  retention_days: 2555
+- entity_id: supplier_part_lot
+  label: Supplier Part Lot
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - part_lot_code
+  fields:
+  - name: part_lot_code
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: bom_part_num
+    type: ref
+    nullable: false
+    ref_entity: bill_of_material_item
+  - name: received_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: cert_status
+    type: enum
+    nullable: false
+    enum_values:
+    - accepted
+    - hold
+    - rejected
+    default: accepted
+  relationships:
+  - name: spl_bom
+    target_entity: bill_of_material_item
+    cardinality: N:1
+    source_field: bom_part_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: production_work_order
+  label: Production Work Order
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - prod_wo_num
+  fields:
+  - name: prod_wo_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: plant_code
+    type: ref
+    nullable: false
+    ref_entity: manufacturing_plant
+  - name: wo_status
+    type: enum
+    nullable: false
+    enum_values:
+    - planned
+    - building
+    - qa_hold
+    - completed
+    default: planned
+  - name: scheduled_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: pwo_plant
+    target_entity: manufacturing_plant
+    cardinality: N:1
+    source_field: plant_code
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: assembly_unit_vin
+  label: Assembly Unit VIN
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - unit_vin
+  fields:
+  - name: unit_vin
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: plant_code
+    type: ref
+    nullable: false
+    ref_entity: manufacturing_plant
+  - name: prod_wo_num
+    type: ref
+    nullable: false
+    ref_entity: production_work_order
+  - name: qa_status
+    type: enum
+    nullable: false
+    enum_values:
+    - in_build
+    - passed
+    - qa_hold
+    - rework
+    - shipped
+    default: in_build
+  - name: build_date
+    type: date
+    nullable: false
+    pii_tag: none
+  - name: build_cost_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  relationships:
+  - name: auv_plant
+    target_entity: manufacturing_plant
+    cardinality: N:1
+    source_field: plant_code
+    on_delete: restrict
+  - name: auv_wo
+    target_entity: production_work_order
+    cardinality: N:1
+    source_field: prod_wo_num
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: quality_inspection_check
+  label: Quality Inspection Check
+  ownership_mode: hybrid_merged
+  data_classification: internal
+  natural_key:
+  - inspection_id
+  fields:
+  - name: inspection_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: unit_vin
+    type: ref
+    nullable: false
+    ref_entity: assembly_unit_vin
+  - name: check_result
+    type: enum
+    nullable: false
+    enum_values:
+    - pass
+    - fail
+    - conditional
+    default: pass
+  - name: inspected_at
+    type: datetime
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: qic_vin
+    target_entity: assembly_unit_vin
+    cardinality: N:1
+    source_field: unit_vin
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: warranty_service_claim
+  label: Warranty Service Claim
+  ownership_mode: hybrid_merged
+  data_classification: confidential_pii
+  natural_key:
+  - warranty_claim_id
+  fields:
+  - name: warranty_claim_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: unit_vin
+    type: ref
+    nullable: false
+    ref_entity: assembly_unit_vin
+  - name: claim_cost_usd
+    type: decimal
+    nullable: true
+    pii_tag: financial
+  - name: claim_state
+    type: enum
+    nullable: false
+    enum_values:
+    - opened
+    - approved
+    - paid
+    - denied
+    default: opened
+  relationships:
+  - name: wsc_vin
+    target_entity: assembly_unit_vin
+    cardinality: N:1
+    source_field: unit_vin
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: field_telematics_fault
+  label: Field Telematics Fault
+  ownership_mode: projected_mirror
+  data_classification: internal
+  natural_key:
+  - fault_event_id
+  fields:
+  - name: fault_event_id
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: unit_vin
+    type: ref
+    nullable: false
+    ref_entity: assembly_unit_vin
+  - name: dtc_code
+    type: string
+    nullable: false
+    pii_tag: none
+  - name: severity
+    type: enum
+    nullable: false
+    enum_values:
+    - info
+    - warning
+    - critical
+    default: warning
+  relationships:
+  - name: ftf_vin
+    target_entity: assembly_unit_vin
+    cardinality: N:1
+    source_field: unit_vin
+    on_delete: restrict
+  retention_days: 2555
+- entity_id: engineering_change_order
+  label: Engineering Change Order
+  ownership_mode: authoritative
+  data_classification: internal
+  natural_key:
+  - eco_num
+  fields:
+  - name: eco_num
+    type: string
+    nullable: false
+    pii_tag: identifier
+  - name: bom_part_num
+    type: ref
+    nullable: false
+    ref_entity: bill_of_material_item
+  - name: effective_date
+    type: date
+    nullable: false
+    pii_tag: none
+  relationships:
+  - name: eco_bom
+    target_entity: bill_of_material_item
+    cardinality: N:1
+    source_field: bom_part_num
+    on_delete: restrict
+  retention_days: 2555

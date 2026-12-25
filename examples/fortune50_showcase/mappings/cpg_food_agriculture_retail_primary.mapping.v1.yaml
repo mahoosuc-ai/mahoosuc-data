@@ -1,0 +1,57 @@
+schema_version: customer_data.mapping.v1
+mapping_id: cpg_food_agriculture_retail_primary
+version: 1
+entity_id: store_replenishment_po
+source_format: csv
+description: Synthetic legacy dirty-batch mapping for CPG, Food Service & Grocery
+  Retail (cpg_food_agriculture_retail).
+columns:
+- source: Store PO
+  target: store_po_num
+  transform: uppercase
+  on_error: quarantine
+- source: Banner
+  target: banner_code
+  transform: uppercase
+  on_error: quarantine
+- source: GTIN
+  target: gtin_code
+  transform: trim
+  on_error: quarantine
+- source: Cases
+  target: cases_ordered
+  transform: parse_int
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: PO Total USD
+  target: po_total_usd
+  transform: parse_decimal
+  null_tokens:
+  - ''
+  - TBD
+  - N/A
+  - PEND
+  - 'null'
+  on_error: 'null'
+- source: PO Status
+  target: po_status
+  transform: enum_map
+  enum_map:
+    drft: draft
+    sub: submitted
+    conf: confirmed
+    dlv: delivered
+    disp: disputed
+  on_error: quarantine
+- source: Delivery Date
+  target: delivery_date
+  transform: parse_date
+  date_formats:
+  - '%Y-%m-%d'
+  - '%m/%d/%Y'
+  on_error: quarantine

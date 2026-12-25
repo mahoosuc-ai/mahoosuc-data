@@ -1,0 +1,10 @@
+Meter Event ID,Tenant Code,Metric,Qty,Unit COGS,Usage Status,Occurred On,Webhook Secret
+MTR-001,acme-ai,tokens,125000,0.0025,rated,2026-12-20,
+MTR-002,beta-net,api,4500,TBD,pend,2026-12-20,
+MTR-003,gamma-co,storage,920.5,0.023,inv,12/20/2026,
+MTR-004,delta-io,bw,300,0.08,rated,2026-12-21,
+MTR-005,eps-tel,voice,64,0.014,disputed,2026-12-21,
+MTR-001,acme-ai,tokens,130000,0.0025,rated,2026-12-20,
+,zeta-co,api,100,0.01,pend,2026-12-20,sk-demo-synthetic-saas-06
+MTR-007,eta-co,gpu_hours_new,12,1.50,pend,2026-12-20,
+MTR-008,theta-co,api,50,0.01,pend,2026/13/45,
